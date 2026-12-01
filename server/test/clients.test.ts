@@ -99,6 +99,14 @@ describe("localhost callbacks", () => {
     expect(isAllowedRedirectUri("app", "http://localhost:5173/auth/callback")).toBe(false);
   });
 
+  it("allows the Drive dev callback on the production registry", () => {
+    applyTestEnv();
+    expect(isAllowedRedirectUri("drive", "http://localhost:5176/auth/callback")).toBe(true);
+    expect(isAllowedRedirectUri("drive", "http://localhost:5176/auth/callback/")).toBe(false);
+    expect(isAllowedPostLogoutRedirectUri("drive", "http://localhost:5176/")).toBe(true);
+    expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
+  });
+
   it("are added in development when the flag is set", () => {
     applyTestEnv({ ALLOW_LOCALHOST_CLIENTS: "true" });
     expect(isAllowedRedirectUri("app", "http://localhost:5173/auth/callback")).toBe(true);
