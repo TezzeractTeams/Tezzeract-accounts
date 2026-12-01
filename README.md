@@ -25,6 +25,7 @@ tezzeract-auth/
 - [Access token claims](#access-token-claims)
 - [Verifying a token in another service](#verifying-a-token-in-another-service)
 - [Memberships are a hint](#memberships-are-a-hint)
+- [Managing memberships](#managing-memberships)
 - [Adding a new client](#adding-a-new-client)
 - [Rotating keys](#rotating-keys)
 - [Security posture](#security-posture)
@@ -269,8 +270,8 @@ with no call back here — and it is the trade-off:
 
 So:
 
-- **Treat these claims as a cache, not as authority.** Re-check against your own
-  `OrgContext` before acting.
+- **Treat these claims as a cache, not as authority.** Re-check with
+  `GET /api/v1/orgs/:orgId/me` before acting.
 - **Any consequential action — permission changes, billing, deletion, data
   export — must re-check.** Do not rely on the claim alone.
 - `standing` gates product access without carrying a reason, so the token never
@@ -280,6 +281,62 @@ So:
 bound this window. An unreadable standing **fails closed** to `suspended`, and a
 membership row whose role this service does not recognise is **dropped**, never
 coerced into a weaker or stronger one.
+
+---
+
+## Managing memberships
+
+This service is the only writer of `organizations` and `memberships`. Products
+manage them through `/api/v1/orgs`, **server-to-server**, forwarding the
+signed-in user's own access token:
+
+```
+Authorization: Bearer <access_token>
+```
+
+The token is verified against this service's own keys and must be an access
+token (`typ: at+jwt`) issued to a registered client. No cookies are read, so
+there is no CSRF check and no CORS: browsers never call this API directly.
+Standing is re-read from the database on every request.
+
+| Method   | Path                                     | Minimum role       | Notes                                      |
+| -------- | ---------------------------------------- | ------------------ | ------------------------------------------ |
+| `GET`    | `/api/v1/orgs`                           | —                  | Caller's organisations with their role     |
+| `POST`   | `/api/v1/orgs`                           | —                  | `{name}`; caller becomes `owner`           |
+| `GET`    | `/api/v1/orgs/:orgId`                    | viewer             |                                            |
+| `PATCH`  | `/api/v1/orgs/:orgId`                    | admin              | `{name}`                                   |
+| `DELETE` | `/api/v1/orgs/:orgId`                    | owner              | Soft delete; all memberships removed       |
+| `GET`    | `/api/v1/orgs/:orgId/me`                 | viewer             | `{role}` — the authoritative re-check      |
+| `GET`    | `/api/v1/orgs/:orgId/members`            | viewer             | Emails omitted for viewers                 |
+| `POST`   | `/api/v1/orgs/:orgId/members`            | admin              | `{email, role}` → `202 {invitation}`       |
+| `PATCH`  | `/api/v1/orgs/:orgId/members/:userId`    | admin              | `{role}`                                   |
+| `DELETE` | `/api/v1/orgs/:orgId/members/:userId`    | admin, or yourself | Removing yourself is leaving               |
+| `GET`    | `/api/v1/orgs/:orgId/invitations`        | admin              | Pending only                               |
+| `DELETE` | `/api/v1/orgs/:orgId/invitations/:id`    | admin              |                                            |
+| `POST`   | `/api/v1/orgs/:orgId/transfer-ownership` | owner              | `{userId}`; previous owner becomes `admin` |
+| `GET`    | `/api/v1/orgs/:orgId/events`             | admin              | `?cursor&limit`; membership audit trail    |
+
+Rules (`server/src/services/orgs.ts`):
+
+- Every decision is made against the caller's membership row, locked inside
+  the same transaction as the write — never against the token claim.
+- An organisation the caller does not belong to answers `not_found`, exactly
+  like one that does not exist.
+- Exactly one `owner`. It cannot leave, be removed or be demoted, and moves
+  only through `transfer-ownership`. A partial unique index backs this up.
+- Only the owner grants or removes `admin`. Admins manage `member` and
+  `viewer`. Nobody changes their own role.
+- **Invitations never reveal whether an address has an account.** Every invite
+  is stored as `sha256(lower(email))` and answers `202`. It becomes a
+  membership the next time a token is issued for a _verified_ account with that
+  email — at sign-up, sign-in or the next refresh — so an existing user sees
+  the organisation within one access-token lifetime. Invitations expire after
+  7 days.
+- Every change is written to `membership_events` with the calling product.
+
+After changing the _caller's own_ membership (creating an organisation,
+transferring ownership), a product should refresh its tokens so the new claim
+is visible immediately.
 
 ---
 

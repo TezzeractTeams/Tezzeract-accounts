@@ -1,13 +1,11 @@
 -- Organisation memberships and account standing.
 --
--- READ-ONLY from this service. Products own these rows; auth only reads them
--- at token issue time to populate the `memberships` and `standing` claims.
--- Those claims are a HINT with a lifetime of up to one access token (15 min);
--- consuming services re-check against their own OrgContext.
+-- Read at token issue time to populate the `memberships` and `standing`
+-- claims. Those claims are a HINT with a lifetime of up to one access token
+-- (15 min); consuming services re-check via GET /api/v1/orgs/:orgId/me.
 --
--- This file exists so the repo can stand up a local database and run its
--- tests. In a shared environment the owning service runs the real migration
--- and the auth service connects with a role that holds SELECT only.
+-- Since 004_organizations.sql this service is the only writer of
+-- `memberships`, through the /api/v1/orgs endpoints.
 
 CREATE TABLE IF NOT EXISTS memberships (
     user_id    TEXT        NOT NULL,

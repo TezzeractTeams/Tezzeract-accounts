@@ -5,6 +5,7 @@ import { closePool } from "./db/pool.js";
 import { logger } from "./util/logger.js";
 import { sweepExpired } from "./services/ratelimit.js";
 import { sweepExpiredPayloads } from "./oidc/adapter.pg.js";
+import { sweepExpiredInvitations } from "./services/orgs.js";
 
 /**
  * Process entry point.
@@ -34,9 +35,11 @@ async function main(): Promise<void> {
   // Expired records are dropped on a timer rather than on the request path,
   // so a login never pays for someone else's housekeeping.
   const sweep = setInterval(() => {
-    void Promise.all([sweepExpired(), sweepExpiredPayloads()]).catch((error: unknown) => {
-      logger.error({ err: error }, "sweep failed");
-    });
+    void Promise.all([sweepExpired(), sweepExpiredPayloads(), sweepExpiredInvitations()]).catch(
+      (error: unknown) => {
+        logger.error({ err: error }, "sweep failed");
+      },
+    );
   }, SWEEP_INTERVAL_MS);
   sweep.unref();
 
@@ -59,6 +62,8 @@ main().catch((error: unknown) => {
   // logged so the message survives a logger that is not yet configured.
   // The stack is included because a bare message (e.g. "Invalid URL" from a
   // malformed DATABASE_URL) is otherwise impossible to localise.
-  process.stderr.write(`${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`);
+  process.stderr.write(
+    `${error instanceof Error ? (error.stack ?? error.message) : String(error)}\n`,
+  );
   process.exit(1);
 });

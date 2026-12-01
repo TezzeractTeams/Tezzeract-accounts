@@ -14,6 +14,7 @@ import { authRoutes } from "./routes/auth.js";
 import { oauthRoutes } from "./routes/oauth.js";
 import { clientConfigRoutes } from "./routes/client-config.js";
 import { healthRoutes } from "./routes/health.js";
+import { orgRoutes } from "./routes/orgs.js";
 
 /**
  * The Express application.
@@ -99,6 +100,8 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", clientConfigRoutes());
   app.use("/api", authRoutes(provider));
   app.use("/api", oauthRoutes(provider));
+  // Server-to-server, Bearer-authenticated; no cookies and therefore no CSRF.
+  app.use("/api/v1", orgRoutes());
   app.use("/api", notFoundHandler);
 
   /**

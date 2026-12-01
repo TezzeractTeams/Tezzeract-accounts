@@ -2,6 +2,7 @@ import type { Configuration, KoaContextWithOIDC } from "oidc-provider";
 import { cookieSecure, env } from "../config/env.js";
 import { listClients } from "../services/clients.js";
 import { getSnapshot } from "../services/memberships.js";
+import { claimInvitations } from "../services/orgs.js";
 import { credentials } from "../services/credentials.js";
 import { postgresAdapter } from "./adapter.pg.js";
 import { signingAlg, signingKeys } from "./keys.js";
@@ -283,6 +284,14 @@ export function buildConfiguration(): Configuration {
 
       const user = await credentials.getUser(sub);
       if (!user) return undefined;
+
+      // Before the snapshot, so an accepted invitation is in this very token.
+      // Only a verified address may claim what was sent to it.
+      if (user.emailVerified && user.email) {
+        await claimInvitations(sub, user.email).catch((error: unknown) => {
+          logger.error({ err: error }, "failed to claim organisation invitations");
+        });
+      }
 
       const { memberships, standing } = await getSnapshot(sub);
       // `sid` is the per-client session id the provider stores on the token.
