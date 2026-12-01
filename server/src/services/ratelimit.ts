@@ -61,6 +61,8 @@ export const POLICIES = {
   "mfa:session": { windowSeconds: 300, max: 10 },
   "resend:ip": { windowSeconds: 3600, max: 10 },
   "resend:account": { windowSeconds: 3600, max: 5 },
+  "orgs:user": { windowSeconds: 60, max: 120 },
+  "orgs:invite": { windowSeconds: 3600, max: 50 },
 } as const satisfies Record<string, RateLimitPolicy>;
 
 export type PolicyName = keyof typeof POLICIES;

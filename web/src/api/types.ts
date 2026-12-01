@@ -21,6 +21,9 @@ export type ErrorCode =
   | "mfa_required"
   | "csrf_failed"
   | "unauthenticated"
+  | "forbidden"
+  | "not_found"
+  | "last_owner"
   | "internal_error";
 
 export interface ApiErrorBody {

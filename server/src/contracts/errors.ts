@@ -29,6 +29,15 @@ export const ERROR_CODES = [
   "csrf_failed",
   /** Caller is not authenticated for this operation. */
   "unauthenticated",
+  /** Authenticated, but the caller's role does not permit this operation. */
+  "forbidden",
+  /**
+   * Organisation, member or invitation does not exist — or the caller is not
+   * a member of that organisation. The two are indistinguishable on purpose.
+   */
+  "not_found",
+  /** The change would leave an organisation without exactly one owner. */
+  "last_owner",
   /** Anything unexpected. Never carries internal detail. */
   "internal_error",
 ] as const;
@@ -65,6 +74,9 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   mfa_required: "A verification code is required.",
   csrf_failed: "Your session has expired. Please refresh and try again.",
   unauthenticated: "Please sign in to continue.",
+  forbidden: "You do not have permission to do that.",
+  not_found: "That could not be found.",
+  last_owner: "An organisation must always have exactly one owner.",
   internal_error: "Something went wrong. Please try again.",
 };
 
@@ -80,5 +92,8 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   mfa_required: 401,
   csrf_failed: 403,
   unauthenticated: 401,
+  forbidden: 403,
+  not_found: 404,
+  last_owner: 409,
   internal_error: 500,
 };
