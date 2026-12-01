@@ -54,8 +54,18 @@ export const PRODUCTION_CLIENTS: ClientRecord[] = [
     // TODO: replace with a dedicated /brand/drive.svg once the asset exists.
     logoUrl: "/brand/Tezzeract%20-%20Symbolic%20Logo%20%28Gradient%29.webp",
     accentColor: "#009BE9",
-    redirect_uris: ["https://drive.tezzeract.com/auth/callback"],
-    post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION, "https://drive.tezzeract.com/"],
+    // localhost is listed here, not only behind ALLOW_LOCALHOST_CLIENTS, so a
+    // Drive dev server on :5176 can complete login against the deployed issuer.
+    // The production callback stays first. Loopback is exact-match only.
+    redirect_uris: [
+      "https://drive.tezzeract.com/auth/callback",
+      "http://localhost:5176/auth/callback",
+    ],
+    post_logout_redirect_uris: [
+      AUTH_SIGNED_OUT_URL_PRODUCTION,
+      "https://drive.tezzeract.com/",
+      "http://localhost:5176/",
+    ],
     backchannel_logout_uri: "https://drive.tezzeract.com/auth/backchannel-logout",
     backchannel_logout_session_required: true,
   },
