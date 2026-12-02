@@ -4,6 +4,7 @@ import {
   type ClientRecord,
 } from "../contracts/clients.js";
 import {
+  ACCOUNTS_CLIENT_ID,
   DEFAULT_CLIENT_ID,
   LOCALHOST_BACKCHANNEL_LOGOUT_URIS,
   LOCALHOST_POST_LOGOUT_URIS,
@@ -19,6 +20,11 @@ function isAuthSignedOutUri(uri: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** Where the dashboard's own sign-in lands; see routes/account.ts. */
+export function accountsCallbackUri(): string {
+  return `${env().AUTH_ISSUER}/account/callback`;
 }
 
 function postSignOutReturnUrl(record: ClientRecord): string {
@@ -59,6 +65,13 @@ function build(): Map<string, ClientRecord> {
       redirect_uris = [...redirect_uris, devRedirect];
     }
 
+    // The dashboard is served by this process, so its callback follows the
+    // issuer: production matches the seed, local development gets localhost.
+    if (client.client_id === ACCOUNTS_CLIENT_ID) {
+      const callback = accountsCallbackUri();
+      if (!redirect_uris.includes(callback)) redirect_uris = [...redirect_uris, callback];
+    }
+
     let backchannel_logout_uri = client.backchannel_logout_uri;
     if (allowLocalhost) {
       const localBackchannel = LOCALHOST_BACKCHANNEL_LOGOUT_URIS[client.client_id];
@@ -79,7 +92,7 @@ function build(): Map<string, ClientRecord> {
       ...client,
       redirect_uris,
       post_logout_redirect_uris,
-      backchannel_logout_uri,
+      ...(backchannel_logout_uri ? { backchannel_logout_uri } : {}),
     };
   });
 

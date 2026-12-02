@@ -4,7 +4,12 @@ import {
   type ClientConfig,
   type EmailOnlyRequest,
   type LoginRequest,
+  type ChangePasswordRequest,
   type LoginResponse,
+  type MeResponse,
+  type AccountEvent,
+  type Device,
+  type MfaEnrollResponse,
   type MfaVerifyRequest,
   type MfaVerifyResponse,
   type ResetPasswordRequest,
@@ -169,6 +174,50 @@ export const realApi = {
 
   continueInteraction(): Promise<LoginResponse> {
     return postJson<LoginResponse>("/api/continue-interaction", {});
+  },
+
+  /** Rejects with `unauthenticated` when the browser has no session. */
+  async getMe(signal?: AbortSignal): Promise<MeResponse> {
+    const response = await request("/api/me", { method: "GET", ...(signal ? { signal } : {}) });
+    return (await response.json()) as MeResponse;
+  },
+
+  updateProfile(body: { name: string }): Promise<void> {
+    return postNoContent("/api/me/profile", body);
+  },
+
+  changePassword(body: ChangePasswordRequest): Promise<void> {
+    return postNoContent("/api/me/password", body);
+  },
+
+  beginMfaEnrollment(body: { password: string }): Promise<MfaEnrollResponse> {
+    return postJson<MfaEnrollResponse>("/api/me/mfa/enroll", body);
+  },
+
+  verifyMfaEnrollment(body: MfaVerifyRequest): Promise<void> {
+    return postNoContent("/api/me/mfa/verify", body);
+  },
+
+  disableMfa(body: { password: string }): Promise<void> {
+    return postNoContent("/api/me/mfa/disable", body);
+  },
+
+  async getDevices(): Promise<Device[]> {
+    const response = await request("/api/me/devices", { method: "GET" });
+    return ((await response.json()) as { devices: Device[] }).devices;
+  },
+
+  revokeDevice(id: string): Promise<void> {
+    return postNoContent(`/api/me/devices/${encodeURIComponent(id)}/revoke`, {});
+  },
+
+  revokeOtherDevices(): Promise<void> {
+    return postNoContent("/api/me/devices/revoke-others", {});
+  },
+
+  async getActivity(): Promise<AccountEvent[]> {
+    const response = await request("/api/me/activity", { method: "GET" });
+    return ((await response.json()) as { events: AccountEvent[] }).events;
   },
 
   /** False when the browser has no active provider session. */

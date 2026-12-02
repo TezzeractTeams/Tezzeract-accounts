@@ -1,0 +1,200 @@
+import { cn, Skeleton } from "@tezzeract/ui";
+import {
+  House,
+  LayoutGrid,
+  Lock,
+  LogOut,
+  MonitorSmartphone,
+  ShieldCheck,
+  UserRound,
+} from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useOutletContext } from "react-router-dom";
+import { ApiError } from "../api/types";
+import type { MeResponse } from "../api/types";
+import { useApi } from "../api/context";
+import { Alert } from "./Alert";
+import { Avatar } from "./account/ui";
+
+/**
+ * The frame for every signed-in page on accounts.tezzeract.com, laid out like
+ * Tezzeract Drive: a white sidebar on the brand page gradient, and a white
+ * content area.
+ *
+ * Loads the account once and hands it to the page through the outlet context.
+ * Without a session it starts the dashboard's own sign-in, which comes back to
+ * the same path through /account/callback.
+ */
+
+export const ACCOUNT_NAV = [
+  { to: "/", label: "Home", icon: House },
+  { to: "/personal-info", label: "Personal info", icon: UserRound },
+  { to: "/security", label: "Security", icon: ShieldCheck },
+  { to: "/devices", label: "Devices", icon: MonitorSmartphone },
+  { to: "/products", label: "Products", icon: LayoutGrid },
+  { to: "/data-privacy", label: "Data & privacy", icon: Lock },
+] as const;
+
+interface AccountContext {
+  account: MeResponse;
+  /** Re-read the account after a change, so every page shows the new state. */
+  reload: () => Promise<void>;
+}
+
+export function useAccount(): MeResponse {
+  return useOutletContext<AccountContext>().account;
+}
+
+export function useReloadAccount(): () => Promise<void> {
+  return useOutletContext<AccountContext>().reload;
+}
+
+const NAV_ITEM =
+  "flex w-full items-center gap-[11px] whitespace-nowrap rounded-[9px] px-2.5 py-2 text-left text-[13.5px] font-medium text-[var(--tz-ink-soft)] transition-colors hover:bg-[var(--tz-gray-soft)] hover:text-[var(--tz-text)]";
+
+function Brand(): JSX.Element {
+  return (
+    <Link to="/" className="flex min-w-0 items-center gap-2 px-1">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-gradient-primary">
+        <img src="/images/logo.webp" alt="" className="h-5 w-5 object-contain" />
+      </span>
+      <span className="truncate text-[15.5px] font-normal tracking-tight text-[var(--tz-text)]">
+        Tezzeract Accounts
+      </span>
+    </Link>
+  );
+}
+
+function NavItems(): JSX.Element {
+  return (
+    <>
+      {ACCOUNT_NAV.map(({ to, label, icon: Icon }) => (
+        <li key={to}>
+          <NavLink
+            to={to}
+            end
+            className={({ isActive }) =>
+              cn(NAV_ITEM, isActive && "bg-[var(--tz-gray-soft)] text-[var(--tz-text)]")
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon
+                  className={cn(
+                    "h-[17px] w-[17px] shrink-0",
+                    isActive ? "text-[var(--tz-text)]" : "text-[var(--tz-gray)]",
+                  )}
+                />
+                <span className="truncate">{label}</span>
+              </>
+            )}
+          </NavLink>
+        </li>
+      ))}
+    </>
+  );
+}
+
+export function AccountLayout(): JSX.Element {
+  const api = useApi();
+  const location = useLocation();
+  const [account, setAccount] = useState<MeResponse | undefined>();
+  const [failed, setFailed] = useState(false);
+
+  const reload = useCallback(async () => {
+    setAccount(await api.getMe());
+  }, [api]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .getMe(controller.signal)
+      .then(setAccount)
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.code === "unauthenticated") {
+          const returnTo = `${location.pathname}${location.search}`;
+          window.location.assign(`/api/account/signin?return_to=${encodeURIComponent(returnTo)}`);
+          return;
+        }
+        setFailed(true);
+      });
+    return () => {
+      controller.abort();
+    };
+    // Loaded once per visit; switching pages reuses the same account.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api]);
+
+  return (
+    <div className="tz-account flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
+      <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[var(--tz-gray-line)] bg-white px-3.5 py-5 md:flex">
+        <div className="mb-4">
+          <Brand />
+        </div>
+
+        <nav aria-label="Account" className="min-h-0 flex-1 overflow-y-auto">
+          <ul className="flex flex-col gap-0.5">
+            <NavItems />
+          </ul>
+        </nav>
+
+        <div className="mt-2 border-t border-[var(--tz-gray-line)] pt-2">
+          <Link to="/logout" className={NAV_ITEM}>
+            <LogOut className="h-[17px] w-[17px] shrink-0 text-[var(--tz-gray)]" />
+            <span>Sign out</span>
+          </Link>
+        </div>
+
+        <div className="mt-2.5 flex items-center gap-2.5 border-t border-[var(--tz-gray-line)] pb-1 pt-3.5">
+          {account ? (
+            <>
+              <Avatar name={account.user.name} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[12.5px] font-bold text-[var(--tz-text)]">
+                  {account.user.name}
+                </div>
+                <div className="truncate text-[11.5px] text-[var(--tz-gray)]">
+                  {account.user.email}
+                </div>
+              </div>
+            </>
+          ) : (
+            <Skeleton className="h-8 w-full" />
+          )}
+        </div>
+      </aside>
+
+      {/* Below md the sidebar collapses into a header with scrolling tabs. */}
+      <header className="border-b border-[var(--tz-gray-line)] bg-white px-3.5 pt-4 md:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <Brand />
+          <Link to="/logout" className="drive-btn">
+            <LogOut className="h-3.5 w-3.5" />
+            Sign out
+          </Link>
+        </div>
+        <nav aria-label="Account sections" className="-mx-3.5 mt-3 overflow-x-auto px-3.5 pb-2">
+          <ul className="flex gap-0.5">
+            <NavItems />
+          </ul>
+        </nav>
+      </header>
+
+      <main className="min-w-0 flex-1 overflow-y-auto bg-white">
+        <div className="mx-auto max-w-4xl px-5 py-7 md:px-8">
+          {failed ? (
+            <Alert variant="error">We couldn't load your account. Please refresh the page.</Alert>
+          ) : account ? (
+            <Outlet context={{ account, reload } satisfies AccountContext} />
+          ) : (
+            <div className="space-y-4" aria-busy="true">
+              <Skeleton className="h-8 w-64" />
+              <Skeleton className="h-32 w-full" />
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

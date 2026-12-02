@@ -215,6 +215,49 @@ export async function readPendingMfa(
   }
 }
 
+/** This browser's provider session: who is signed in, and the session's stable uid. */
+export async function readCurrentSession(
+  provider: Provider,
+  req: unknown,
+  res: unknown,
+): Promise<{ accountId: string; uid: string } | undefined> {
+  const ctx = provider.app.createContext(
+    req as Parameters<Provider["app"]["createContext"]>[0],
+    res as Parameters<Provider["app"]["createContext"]>[1],
+  );
+  try {
+    const session = await provider.Session.get(ctx);
+    return session.accountId ? { accountId: session.accountId, uid: session.uid } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * End a session from elsewhere — "sign out of this device". Revokes the tokens
+ * issued through it exactly as RP-initiated logout does (oidc/logoutRevocation.ts);
+ * access tokens already issued run out within ACCESS_TOKEN_TTL.
+ */
+export async function revokeSession(provider: Provider, uid: string): Promise<void> {
+  const session = await provider.Session.findByUid(uid);
+  if (!session) return;
+
+  const grantIds = Object.values(session.authorizations ?? {})
+    .map((authorization) => authorization.grantId)
+    .filter((id): id is string => typeof id === "string");
+
+  await Promise.all(
+    grantIds.map(async (grantId) => {
+      await Promise.all([
+        provider.AccessToken.revokeByGrantId(grantId),
+        provider.RefreshToken.revokeByGrantId(grantId),
+        provider.Grant.adapter.destroy(grantId),
+      ]);
+    }),
+  );
+  await session.destroy();
+}
+
 /** The signed-in account for this browser, if the provider session is active. */
 export async function readSessionAccountId(
   provider: Provider,

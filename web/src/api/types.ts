@@ -50,10 +50,7 @@ export interface LoginRequest {
   email: string;
   password: string;
 }
-export type LoginResponse =
-  | { redirect_to: string }
-  | { mfa_required: true }
-  | { welcome: true };
+export type LoginResponse = { redirect_to: string } | { mfa_required: true } | { welcome: true };
 
 /** POST /api/signup */
 export interface SignupRequest {
@@ -91,6 +88,52 @@ export interface ClientConfig {
   postLoginWelcome: boolean;
   postSignOutReturnUrl: string;
   devRedirectUri?: string;
+}
+
+/** GET /api/me — server/src/contracts/api.ts */
+export interface MeResponse {
+  user: { id: string; email: string; name: string; email_verified: boolean };
+  security: { mfa_enabled: boolean };
+  standing: "active" | "suspended" | "delinquent";
+  memberships: { org_id: string; role: "owner" | "admin" | "member" | "viewer" }[];
+}
+
+export interface ChangePasswordRequest {
+  current_password: string;
+  new_password: string;
+}
+
+/** POST /api/me/mfa/enroll. qr_code is an SVG data URI. */
+export interface MfaEnrollResponse {
+  qr_code: string;
+  secret: string;
+}
+
+/** GET /api/me/devices. `apps` are product names; times are ISO strings. */
+export interface Device {
+  id: string;
+  user_agent: string;
+  ip: string;
+  signed_in_at: string;
+  last_active_at: string;
+  current: boolean;
+  apps: string[];
+}
+
+export type AccountEventType =
+  | "sign_in"
+  | "password_changed"
+  | "mfa_enabled"
+  | "mfa_disabled"
+  | "name_changed"
+  | "session_revoked";
+
+/** GET /api/me/activity, newest first. */
+export interface AccountEvent {
+  type: AccountEventType;
+  user_agent: string;
+  ip: string;
+  at: string;
 }
 
 /** server/src/contracts/api.ts — PASSWORD_MIN_LENGTH / MAX */

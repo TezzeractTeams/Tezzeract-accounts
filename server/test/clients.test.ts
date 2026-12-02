@@ -12,12 +12,12 @@ import { applyTestEnv } from "./helpers/env.js";
 describe("client registry", () => {
   beforeEach(() => applyTestEnv());
 
-  it("seeds app, talk, contelli and drive", () => {
+  it("seeds accounts, app, talk, contelli and drive", () => {
     expect(
       listClients()
         .map((c) => c.client_id)
         .sort(),
-    ).toEqual(["app", "contelli", "drive", "talk"]);
+    ).toEqual(["accounts", "app", "contelli", "drive", "talk"]);
   });
 
   it("defaults to the Tezzeract app when no client_id is given", () => {

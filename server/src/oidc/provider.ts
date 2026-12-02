@@ -2,6 +2,7 @@ import Provider from "oidc-provider";
 import { env } from "../config/env.js";
 import { buildConfiguration } from "./configuration.js";
 import { logger } from "../util/logger.js";
+import { installDeviceTracking } from "./deviceTracking.js";
 import { installLogoutRevocation } from "./logoutRevocation.js";
 
 /**
@@ -22,6 +23,7 @@ export function getProvider(): Provider {
     provider.proxy = env().TRUST_PROXY_HOPS > 0;
 
     installLogoutRevocation(provider);
+    installDeviceTracking(provider);
 
     // Endpoint-level failures. The event names are not all present in the
     // published event map, so the listener is attached through a narrow cast

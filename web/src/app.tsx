@@ -15,6 +15,14 @@ import { VerifyEmail } from "./routes/VerifyEmail";
 import { Welcome } from "./routes/Welcome";
 import { SignedOut } from "./routes/SignedOut";
 import { DevCallback } from "./routes/DevCallback";
+import { ACCOUNT_NAV, AccountLayout } from "./components/AccountLayout";
+import { AccountCallback } from "./routes/account/AccountCallback";
+import { DataPrivacy } from "./routes/account/ComingSoon";
+import { Devices } from "./routes/account/Devices";
+import { Security } from "./routes/account/Security";
+import { Overview } from "./routes/account/Overview";
+import { PersonalInfo } from "./routes/account/PersonalInfo";
+import { Products } from "./routes/account/Products";
 
 /**
  * Routes and providers.
@@ -22,15 +30,24 @@ import { DevCallback } from "./routes/DevCallback";
  * The theme provider sits inside the router because the client_id it themes
  * from comes from the query string, which only exists once routing is active.
  */
+const ACCOUNT_PATHS = new Set<string>([...ACCOUNT_NAV.map((item) => item.to), "/account/callback"]);
+
 function resolveClientId(pathname: string, search: string): string | undefined {
-  return clientIdFrom(search) ?? (pathname === "/signed-out" ? clientIdFromLogoutState(search) : undefined);
+  return (
+    clientIdFrom(search) ??
+    (pathname === "/signed-out" ? clientIdFromLogoutState(search) : undefined) ??
+    (ACCOUNT_PATHS.has(pathname) ? "accounts" : undefined)
+  );
 }
 
 function ThemedRoutes(): JSX.Element {
   const location = useLocation();
 
   return (
-    <ClientConfigProvider clientId={resolveClientId(location.pathname, location.search)}>
+    <ClientConfigProvider
+      clientId={resolveClientId(location.pathname, location.search)}
+      title={ACCOUNT_PATHS.has(location.pathname) ? "Tezzeract Accounts" : undefined}
+    >
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
@@ -44,8 +61,25 @@ function ThemedRoutes(): JSX.Element {
         <Route path="/dev/callback" element={<DevCallback />} />
         <Route path="/error" element={<ErrorPage />} />
 
-        {/* The root is not a screen; anyone arriving there is signing in. */}
-        <Route path="/" element={<Navigate to={`/login${location.search}`} replace />} />
+        <Route path="/account/callback" element={<AccountCallback />} />
+
+        {/*
+          The account dashboard. A root URL carrying query parameters is an
+          older sign-in link, which still goes to the login screen.
+        */}
+        <Route
+          path="/"
+          element={
+            location.search ? <Navigate to={`/login${location.search}`} replace /> : <AccountLayout />
+          }
+        >
+          <Route index element={<Overview />} />
+          <Route path="personal-info" element={<PersonalInfo />} />
+          <Route path="security" element={<Security />} />
+          <Route path="devices" element={<Devices />} />
+          <Route path="products" element={<Products />} />
+          <Route path="data-privacy" element={<DataPrivacy />} />
+        </Route>
 
         {/*
           An unknown path is a broken or tampered link, which is the error

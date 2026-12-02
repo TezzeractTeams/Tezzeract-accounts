@@ -45,8 +45,12 @@ export function buildConfiguration(): Configuration {
       client_name: client.name,
       redirect_uris: client.redirect_uris,
       post_logout_redirect_uris: client.post_logout_redirect_uris,
-      backchannel_logout_uri: client.backchannel_logout_uri,
-      backchannel_logout_session_required: client.backchannel_logout_session_required,
+      ...(client.backchannel_logout_uri
+        ? {
+            backchannel_logout_uri: client.backchannel_logout_uri,
+            backchannel_logout_session_required: client.backchannel_logout_session_required,
+          }
+        : {}),
       // Public client: no secret to distribute or rotate. PKCE is the proof.
       token_endpoint_auth_method: "none",
       grant_types: ["authorization_code", "refresh_token"],
