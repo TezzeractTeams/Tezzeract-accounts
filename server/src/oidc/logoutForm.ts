@@ -1,6 +1,6 @@
 /**
  * oidc-provider renders the logout confirmation form with an absolute action
- * URL (e.g. https://auth.tezzeract.com/end_session/confirm). After a
+ * URL (e.g. https://accounts.tezzeract.com/end_session/confirm). After a
  * cross-site top-level navigation from app.tezzeract.com, Chrome can
  * mis-apply CSP `form-action 'self'` to that absolute URL and block the
  * POST, leaving the user stuck on "Signing you out…". A root-relative

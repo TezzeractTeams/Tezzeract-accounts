@@ -41,7 +41,7 @@ describe("client registry", () => {
 
   it("derives postSignOutReturnUrl from the product home, not /signed-out", () => {
     expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
-    expect(isAllowedPostLogoutRedirectUri("drive", "https://auth.tezzeract.com/signed-out")).toBe(
+    expect(isAllowedPostLogoutRedirectUri("drive", "https://accounts.tezzeract.com/signed-out")).toBe(
       true,
     );
   });

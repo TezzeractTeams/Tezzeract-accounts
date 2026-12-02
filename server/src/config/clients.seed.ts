@@ -11,7 +11,7 @@ import type { ClientRecord } from "../contracts/clients.js";
 export const DEFAULT_CLIENT_ID = "app";
 
 /** RP-initiated logout lands here for the signed-out countdown screen. */
-export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://auth.tezzeract.com/signed-out";
+export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://accounts.tezzeract.com/signed-out";
 
 /** Local auth server origin when ALLOW_LOCALHOST_CLIENTS is set. */
 export const AUTH_SIGNED_OUT_URL_LOCALHOST = "http://localhost:3000/signed-out";

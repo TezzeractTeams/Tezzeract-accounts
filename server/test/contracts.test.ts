@@ -87,7 +87,7 @@ describe("client registry contract", () => {
 
 describe("access token claims contract", () => {
   const claims = {
-    iss: "https://auth.tezzeract.com",
+    iss: "https://accounts.tezzeract.com",
     sub: "user_1",
     aud: "app",
     exp: 1_900_000_000,

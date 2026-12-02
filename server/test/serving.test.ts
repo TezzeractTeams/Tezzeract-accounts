@@ -69,7 +69,7 @@ describe("serving the frontend alongside the OIDC endpoints", () => {
     const app = appWithWeb();
 
     const discovery = await request(app).get("/.well-known/openid-configuration").expect(200);
-    expect(discovery.body.issuer).toBe("https://auth.tezzeract.com");
+    expect(discovery.body.issuer).toBe("https://accounts.tezzeract.com");
 
     await request(app).get("/jwks").expect(200);
   });

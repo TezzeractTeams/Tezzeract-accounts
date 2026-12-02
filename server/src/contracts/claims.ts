@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Access token claims issued by auth.tezzeract.com.
+ * Access token claims issued by accounts.tezzeract.com.
  *
  * Exported so that other Tezzeract services (Talk, App, Contelli) can import
  * this schema and validate a token they fetched the key for from /jwks,
@@ -35,7 +35,7 @@ export type Standing = z.infer<typeof StandingSchema>;
 
 export const AccessTokenClaimsSchema = z
   .object({
-    /** Issuer: the auth origin, e.g. https://auth.tezzeract.com */
+    /** Issuer: the auth origin, e.g. https://accounts.tezzeract.com */
     iss: z.string().url(),
     /** Subject: the stable user id. */
     sub: z.string().min(1),

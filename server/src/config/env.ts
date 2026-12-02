@@ -21,7 +21,7 @@ const IssuerSchema = z
     if (url.pathname !== "/" || url.search !== "" || url.hash !== "") {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "AUTH_ISSUER must be a bare origin, e.g. https://auth.tezzeract.com",
+        message: "AUTH_ISSUER must be a bare origin, e.g. https://accounts.tezzeract.com",
       });
     }
   })

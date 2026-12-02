@@ -134,7 +134,7 @@ describe("RP-initiated /end_session", () => {
       .get("/end_session")
       .query({
         id_token_hint: idToken,
-        post_logout_redirect_uri: "https://auth.tezzeract.com/signed-out",
+        post_logout_redirect_uri: "https://accounts.tezzeract.com/signed-out",
         state: "app",
       })
       .expect(200);

@@ -1,6 +1,6 @@
 # tezzeract-auth
 
-`auth.tezzeract.com` — the central login and SSO provider for Tezzeract
+`accounts.tezzeract.com` — the central login and SSO provider for Tezzeract
 products: **Tezzeract** (`app.tezzeract.com`), **Talk** (`talk.tezzeract.com`)
 and **Contelli** (`contelli.co`).
 
@@ -211,7 +211,7 @@ other products import it rather than re-describing it.
 
 ```jsonc
 {
-  "iss": "https://auth.tezzeract.com",
+  "iss": "https://accounts.tezzeract.com",
   "sub": "user-uuid", // userId
   "aud": "app", // client_id
   "exp": 1760000900,
@@ -239,11 +239,11 @@ over them would be wrong.
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { AccessTokenClaimsSchema } from "@tezzeract/auth-server/contracts/claims";
 
-const JWKS = createRemoteJWKSet(new URL("https://auth.tezzeract.com/jwks"));
+const JWKS = createRemoteJWKSet(new URL("https://accounts.tezzeract.com/jwks"));
 
 export async function verifyAccessToken(token: string, clientId: string) {
   const { payload } = await jwtVerify(token, JWKS, {
-    issuer: "https://auth.tezzeract.com",
+    issuer: "https://accounts.tezzeract.com",
     audience: clientId,
   });
   return AccessTokenClaimsSchema.parse(payload);
@@ -356,7 +356,7 @@ reviewed commit with an audit trail instead of an `UPDATE`.
      accentColor: "#009BE9",             // exactly 6-digit hex
      redirect_uris: ["https://newproduct.tezzeract.com/auth/callback"],
      post_logout_redirect_uris: [
-       "https://auth.tezzeract.com/signed-out",
+       "https://accounts.tezzeract.com/signed-out",
        "https://newproduct.tezzeract.com/",
      ],
    }
@@ -452,7 +452,7 @@ that can mint itself a signing key.
   self-contained JWTs — which is exactly why their lifetime is capped at 15
   minutes.
 - RP-initiated logout from a product redirects to `/end_session`, then
-  `post_logout_redirect_uri` (typically `https://auth.tezzeract.com/signed-out`).
+  `post_logout_redirect_uri` (typically `https://accounts.tezzeract.com/signed-out`).
   Products pass their `client_id` as the OIDC `state` parameter so `/signed-out`
   can theme and return the user to the product home after a short countdown.
   Set `AUTH_POST_LOGOUT_LANDING_URI` or `AUTH_POST_LOGOUT_REDIRECT_URI` to that
