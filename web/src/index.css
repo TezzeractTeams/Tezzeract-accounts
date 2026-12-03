@@ -105,7 +105,56 @@ body {
   transition:
     background-color 0.15s,
     color 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.drive-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes tz-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tz-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tz-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Page changes and tab switches. */
+.tz-enter {
+  animation: tz-fade-up 0.22s ease-out both;
+}
+
+.tz-backdrop-enter {
+  animation: tz-fade 0.15s ease-out both;
+}
+
+.tz-dialog-enter {
+  animation: tz-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 
 .drive-btn:hover:not(:disabled) {
@@ -147,7 +196,7 @@ body {
   border-color: #b91c1c;
 }
 
-/* Respect a reduced-motion preference for the button's hover transition. */
+/* Respect a reduced-motion preference for every transition and animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

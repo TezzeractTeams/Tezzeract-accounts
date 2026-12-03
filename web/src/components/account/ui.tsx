@@ -1,6 +1,7 @@
 import { cn } from "@tezzeract/ui";
 import { X, type LucideIcon } from "lucide-react";
 import { useEffect, useId } from "react";
+import { createPortal } from "react-dom";
 
 /*
  * Building blocks for the account dashboard, matching Tezzeract Drive:
@@ -51,7 +52,12 @@ export function Card({
       )}
     >
       {title && (
-        <div className="flex items-start justify-between gap-4 px-5 pt-5">
+        <div
+          className={cn(
+            "flex justify-between gap-4 px-5 pt-5",
+            children ? "items-start" : "items-center pb-5",
+          )}
+        >
           <div className="flex min-w-0 items-start gap-3">
             {Icon && (
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[var(--tz-blue-soft)] text-[var(--tz-primary)]">
@@ -149,14 +155,19 @@ export function Modal({
     };
   }, [onClose]);
 
-  return (
+  // Portalled: an animated ancestor's transform would otherwise confine `fixed` to it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div aria-hidden="true" className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div
+        aria-hidden="true"
+        className="tz-backdrop-enter absolute inset-0 bg-black/40"
+        onClick={onClose}
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-xl border border-gray-200 bg-white shadow-brand-xl"
+        className="tz-dialog-enter relative flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col rounded-xl border border-gray-200 bg-white shadow-brand-xl"
       >
         <div className="flex items-start justify-between gap-4 border-b border-gray-200 px-6 py-4">
           <div>
@@ -181,7 +192,8 @@ export function Modal({
           <div className="flex justify-end gap-2 border-t border-gray-200 px-6 py-4">{footer}</div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

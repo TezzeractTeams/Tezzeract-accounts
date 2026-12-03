@@ -1,7 +1,7 @@
 import { cn, Skeleton } from "@tezzeract/ui";
 import {
+  Building2,
   House,
-  LayoutGrid,
   Lock,
   LogOut,
   MonitorSmartphone,
@@ -31,7 +31,7 @@ export const ACCOUNT_NAV = [
   { to: "/personal-info", label: "Personal info", icon: UserRound },
   { to: "/security", label: "Security", icon: ShieldCheck },
   { to: "/devices", label: "Devices", icon: MonitorSmartphone },
-  { to: "/products", label: "Products", icon: LayoutGrid },
+  { to: "/organisations", label: "Organisations", icon: Building2 },
   { to: "/data-privacy", label: "Data & privacy", icon: Lock },
 ] as const;
 
@@ -72,7 +72,7 @@ function NavItems(): JSX.Element {
         <li key={to}>
           <NavLink
             to={to}
-            end
+            end={to === "/"}
             className={({ isActive }) =>
               cn(NAV_ITEM, isActive && "bg-[var(--tz-gray-soft)] text-[var(--tz-text)]")
             }
@@ -186,7 +186,9 @@ export function AccountLayout(): JSX.Element {
           {failed ? (
             <Alert variant="error">We couldn't load your account. Please refresh the page.</Alert>
           ) : account ? (
-            <Outlet context={{ account, reload } satisfies AccountContext} />
+            <div key={location.pathname} className="tz-enter">
+              <Outlet context={{ account, reload } satisfies AccountContext} />
+            </div>
           ) : (
             <div className="space-y-4" aria-busy="true">
               <Skeleton className="h-8 w-64" />

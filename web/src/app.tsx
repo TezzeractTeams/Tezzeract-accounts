@@ -22,7 +22,8 @@ import { Devices } from "./routes/account/Devices";
 import { Security } from "./routes/account/Security";
 import { Overview } from "./routes/account/Overview";
 import { PersonalInfo } from "./routes/account/PersonalInfo";
-import { Products } from "./routes/account/Products";
+import { Organisations } from "./routes/account/Organisations";
+import { OrganisationDetail } from "./routes/account/OrganisationDetail";
 
 /**
  * Routes and providers.
@@ -32,11 +33,14 @@ import { Products } from "./routes/account/Products";
  */
 const ACCOUNT_PATHS = new Set<string>([...ACCOUNT_NAV.map((item) => item.to), "/account/callback"]);
 
+const isAccountPath = (pathname: string): boolean =>
+  ACCOUNT_PATHS.has(pathname) || pathname.startsWith("/organisations/");
+
 function resolveClientId(pathname: string, search: string): string | undefined {
   return (
     clientIdFrom(search) ??
     (pathname === "/signed-out" ? clientIdFromLogoutState(search) : undefined) ??
-    (ACCOUNT_PATHS.has(pathname) ? "accounts" : undefined)
+    (isAccountPath(pathname) ? "accounts" : undefined)
   );
 }
 
@@ -46,7 +50,7 @@ function ThemedRoutes(): JSX.Element {
   return (
     <ClientConfigProvider
       clientId={resolveClientId(location.pathname, location.search)}
-      title={ACCOUNT_PATHS.has(location.pathname) ? "Tezzeract Accounts" : undefined}
+      title={isAccountPath(location.pathname) ? "Tezzeract Accounts" : undefined}
     >
       <Routes>
         <Route path="/login" element={<Login />} />
@@ -70,14 +74,19 @@ function ThemedRoutes(): JSX.Element {
         <Route
           path="/"
           element={
-            location.search ? <Navigate to={`/login${location.search}`} replace /> : <AccountLayout />
+            location.search ? (
+              <Navigate to={`/login${location.search}`} replace />
+            ) : (
+              <AccountLayout />
+            )
           }
         >
           <Route index element={<Overview />} />
           <Route path="personal-info" element={<PersonalInfo />} />
           <Route path="security" element={<Security />} />
           <Route path="devices" element={<Devices />} />
-          <Route path="products" element={<Products />} />
+          <Route path="organisations" element={<Organisations />} />
+          <Route path="organisations/:orgId" element={<OrganisationDetail />} />
           <Route path="data-privacy" element={<DataPrivacy />} />
         </Route>
 

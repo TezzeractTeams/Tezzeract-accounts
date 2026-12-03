@@ -7,6 +7,7 @@ import type { AuthApi } from "../api/auth";
 import { ApiError, type AccountEvent, type Device, type MeResponse } from "../api/types";
 import { returnPathFromState } from "../routes/account/AccountCallback";
 import { describeUserAgent } from "../routes/account/describe";
+import { resetOrganisations } from "../routes/account/organisationMocks";
 
 const ME: MeResponse = {
   user: { id: "u1", email: "ada@tezzeract.com", name: "Ada Lovelace", email_verified: true },
@@ -50,16 +51,9 @@ afterEach(() => {
 describe("account dashboard", () => {
   it("greets the signed-in user on the home page", async () => {
     renderAt("/", stubApi());
-    expect(
-      await screen.findByRole("heading", { name: "Welcome, Ada Lovelace" }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Tezzeract Drive/ })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Account" })).toBeInTheDocument();
-  });
-
-  it("lists organisation memberships on the products page", async () => {
-    renderAt("/products", stubApi());
-    expect(await screen.findByText("org-1")).toBeInTheDocument();
-    expect(screen.getByText("admin")).toBeInTheDocument();
   });
 
   it("starts the dashboard sign-in, keeping the path, when there is no session", async () => {
@@ -81,6 +75,94 @@ describe("account dashboard", () => {
     renderAt("/?client_id=app&interaction=abc", api);
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
     expect(api.getMe).not.toHaveBeenCalled();
+  });
+});
+
+describe("organisations", () => {
+  afterEach(() => {
+    resetOrganisations();
+  });
+
+  it("lists every organisation with the user's role in each", async () => {
+    renderAt("/organisations", stubApi());
+    const owner = await screen.findByRole("link", { name: /^Tezzeract\s*4 members\s*owner$/ });
+    expect(owner).toHaveAttribute("href", "/organisations/org-tezzeract");
+    expect(screen.getByRole("link", { name: /^Contelli Studio.*admin$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Talk Beta Testers.*member$/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /^Drive Partners.*viewer$/ })).toBeInTheDocument();
+  });
+
+  it("gives an owner every section and control", async () => {
+    renderAt("/organisations/org-tezzeract", stubApi());
+    await screen.findByRole("heading", { name: "Tezzeract" });
+    const tabs = screen.getByRole("tablist", { name: "Organisation sections" });
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Members", "Invitations", "Activity", "Settings"]);
+    expect(screen.getByRole("button", { name: "Invite" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Role for Grace Hopper" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByText("Transfer ownership")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Leave" })).not.toBeInTheDocument();
+  });
+
+  it("lets an admin manage members and viewers but not the owner", async () => {
+    renderAt("/organisations/org-contelli", stubApi());
+    await screen.findByRole("heading", { name: "Contelli Studio" });
+    expect(screen.getByRole("combobox", { name: "Role for Linus Pauling" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Role for Grace Hopper" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Remove Grace Hopper" })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByLabelText("Organisation name")).toBeInTheDocument();
+    expect(screen.queryByText("Transfer ownership")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+  });
+
+  it("shows a viewer the members without emails, and only lets them leave", async () => {
+    renderAt("/organisations/org-drive", stubApi());
+    await screen.findByRole("heading", { name: "Drive Partners" });
+    const tabs = screen.getByRole("tablist", { name: "Organisation sections" });
+    expect(
+      within(tabs)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Members", "Settings"]);
+    expect(screen.queryByRole("button", { name: "Invite" })).not.toBeInTheDocument();
+    expect(screen.queryByText("mary@tezzeract.com")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(screen.getByRole("button", { name: "Leave" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Organisation name")).not.toBeInTheDocument();
+  });
+
+  it("invites someone, who then appears under invitations", async () => {
+    renderAt("/organisations/org-tezzeract", stubApi());
+    await userEvent.click(await screen.findByRole("button", { name: "Invite" }));
+    await userEvent.type(screen.getByLabelText(/^email/i), "new@tezzeract.com");
+    await userEvent.click(screen.getByRole("button", { name: "Send invite" }));
+
+    await userEvent.click(screen.getByRole("tab", { name: "Invitations" }));
+    expect(
+      within(screen.getByRole("list", { name: "Invitations" })).getByText("new@tezzeract.com"),
+    ).toBeInTheDocument();
+  });
+
+  it("creates an organisation and opens it as its owner", async () => {
+    renderAt("/organisations", stubApi());
+    await userEvent.click(await screen.findByRole("button", { name: "Create organisation" }));
+    await userEvent.type(screen.getByLabelText(/^name/i), "Lovelace Labs");
+    await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+    expect(await screen.findByRole("heading", { name: "Lovelace Labs" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Invitations" })).toBeInTheDocument();
   });
 });
 
@@ -223,16 +305,14 @@ describe("devices and activity", () => {
   });
 
   it("shows recent security activity", async () => {
-    const getActivity = vi
-      .fn()
-      .mockResolvedValue([
-        {
-          type: "password_changed",
-          user_agent: IPHONE_SAFARI,
-          ip: "198.51.100.23",
-          at: "2026-12-01T10:00:00Z",
-        },
-      ] satisfies AccountEvent[]);
+    const getActivity = vi.fn().mockResolvedValue([
+      {
+        type: "password_changed",
+        user_agent: IPHONE_SAFARI,
+        ip: "198.51.100.23",
+        at: "2026-12-01T10:00:00Z",
+      },
+    ] satisfies AccountEvent[]);
     renderAt("/security", stubApi({ getActivity }));
 
     const list = await screen.findByRole("list", { name: "Security activity" });
