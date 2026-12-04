@@ -10,6 +10,7 @@ import { getProvider } from "../oidc/provider.js";
 import { logger, safeUrl } from "../util/logger.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
 import { noIndex, noStore, securityHeaders } from "./middleware/security.js";
+import { accountRoutes } from "./routes/account.js";
 import { authRoutes } from "./routes/auth.js";
 import { oauthRoutes } from "./routes/oauth.js";
 import { clientConfigRoutes } from "./routes/client-config.js";
@@ -100,6 +101,7 @@ export function createApp(options: AppOptions = {}): Express {
   app.use("/api", clientConfigRoutes());
   app.use("/api", authRoutes(provider));
   app.use("/api", oauthRoutes(provider));
+  app.use("/api", accountRoutes(provider));
   // Server-to-server, Bearer-authenticated; no cookies and therefore no CSRF.
   app.use("/api/v1", orgRoutes());
   app.use("/api", notFoundHandler);

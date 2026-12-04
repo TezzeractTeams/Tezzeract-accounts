@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MembershipRoleSchema, StandingSchema } from "./claims.js";
 
 /**
  * The single source of truth for the /api surface.
@@ -112,6 +113,90 @@ export type ResendVerificationRequest = z.infer<typeof ResendVerificationRequest
 /** POST /api/logout takes no body. Authority comes from the session cookie. */
 export const LogoutRequestSchema = z.object({}).strict();
 export type LogoutRequest = z.infer<typeof LogoutRequestSchema>;
+
+/* -------------------------------- account --------------------------------- */
+
+/** GET /api/me. Authority comes from the session cookie. */
+export const MeResponseSchema = z
+  .object({
+    user: z
+      .object({
+        id: z.string(),
+        email: z.string(),
+        name: z.string(),
+        email_verified: z.boolean(),
+      })
+      .strict(),
+    security: z.object({ mfa_enabled: z.boolean() }).strict(),
+    standing: StandingSchema,
+    memberships: z.array(z.object({ org_id: z.string(), role: MembershipRoleSchema }).strict()),
+  })
+  .strict();
+export type MeResponse = z.infer<typeof MeResponseSchema>;
+
+/** The current password, re-entered to authorise a sensitive change. Not policy-checked. */
+const CurrentPasswordSchema = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+
+export const UpdateProfileRequestSchema = z.object({ name: NameSchema }).strict();
+export type UpdateProfileRequest = z.infer<typeof UpdateProfileRequestSchema>;
+
+export const ChangePasswordRequestSchema = z
+  .object({ current_password: CurrentPasswordSchema, new_password: PasswordSchema })
+  .strict();
+export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequestSchema>;
+
+/** Body for enabling or disabling two-step verification. */
+export const ConfirmPasswordRequestSchema = z.object({ password: CurrentPasswordSchema }).strict();
+export type ConfirmPasswordRequest = z.infer<typeof ConfirmPasswordRequestSchema>;
+
+/** qr_code is an SVG data URI from the credential store; secret is for manual entry. */
+export const MfaEnrollResponseSchema = z
+  .object({ qr_code: z.string(), secret: z.string() })
+  .strict();
+export type MfaEnrollResponse = z.infer<typeof MfaEnrollResponseSchema>;
+
+/** GET /api/me/devices. Browser details are raw; the dashboard formats them. */
+export const DevicesResponseSchema = z
+  .object({
+    devices: z.array(
+      z
+        .object({
+          id: z.string(),
+          user_agent: z.string().nullable(),
+          ip: z.string().nullable(),
+          signed_in_at: z.string(),
+          last_active_at: z.string(),
+          current: z.boolean(),
+          apps: z.array(z.string()),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type DevicesResponse = z.infer<typeof DevicesResponseSchema>;
+
+export const ActivityResponseSchema = z
+  .object({
+    events: z.array(
+      z
+        .object({
+          type: z.enum([
+            "sign_in",
+            "password_changed",
+            "mfa_enabled",
+            "mfa_disabled",
+            "name_changed",
+            "session_revoked",
+          ]),
+          user_agent: z.string().nullable(),
+          ip: z.string().nullable(),
+          at: z.string(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type ActivityResponse = z.infer<typeof ActivityResponseSchema>;
 
 /* -------------------------------- health ---------------------------------- */
 

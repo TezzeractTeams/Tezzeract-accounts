@@ -54,9 +54,12 @@ function safeAccent(value: string): string {
 
 export function ClientConfigProvider({
   clientId,
+  title,
   children,
 }: {
   clientId: string | undefined;
+  /** Replaces the default "Sign in · {name}" tab title. */
+  title?: string | undefined;
   children: ReactNode;
 }): JSX.Element {
   const api = useApi();
@@ -105,8 +108,8 @@ export function ClientConfigProvider({
   }, [accent]);
 
   useEffect(() => {
-    document.title = `Sign in · ${state.config.name}`;
-  }, [state.config.name]);
+    document.title = title ?? `Sign in · ${state.config.name}`;
+  }, [title, state.config.name]);
 
   const value = useMemo(
     () => ({ ...state, config: { ...state.config, accentColor: accent } }),

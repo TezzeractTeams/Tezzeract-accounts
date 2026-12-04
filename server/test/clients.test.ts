@@ -12,12 +12,12 @@ import { applyTestEnv } from "./helpers/env.js";
 describe("client registry", () => {
   beforeEach(() => applyTestEnv());
 
-  it("seeds app, talk, contelli and drive", () => {
+  it("seeds accounts, app, talk, contelli and drive", () => {
     expect(
       listClients()
         .map((c) => c.client_id)
         .sort(),
-    ).toEqual(["app", "contelli", "drive", "talk"]);
+    ).toEqual(["accounts", "app", "contelli", "drive", "talk"]);
   });
 
   it("defaults to the Tezzeract app when no client_id is given", () => {
@@ -41,7 +41,7 @@ describe("client registry", () => {
 
   it("derives postSignOutReturnUrl from the product home, not /signed-out", () => {
     expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
-    expect(isAllowedPostLogoutRedirectUri("drive", "https://auth.tezzeract.com/signed-out")).toBe(
+    expect(isAllowedPostLogoutRedirectUri("drive", "https://accounts.tezzeract.com/signed-out")).toBe(
       true,
     );
   });
@@ -97,6 +97,14 @@ describe("localhost callbacks", () => {
   it("are absent unless ALLOW_LOCALHOST_CLIENTS is set", () => {
     applyTestEnv();
     expect(isAllowedRedirectUri("app", "http://localhost:5173/auth/callback")).toBe(false);
+  });
+
+  it("allows the Drive dev callback on the production registry", () => {
+    applyTestEnv();
+    expect(isAllowedRedirectUri("drive", "http://localhost:5176/auth/callback")).toBe(true);
+    expect(isAllowedRedirectUri("drive", "http://localhost:5176/auth/callback/")).toBe(false);
+    expect(isAllowedPostLogoutRedirectUri("drive", "http://localhost:5176/")).toBe(true);
+    expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
   });
 
   it("are added in development when the flag is set", () => {

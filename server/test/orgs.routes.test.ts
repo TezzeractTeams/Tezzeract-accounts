@@ -11,7 +11,7 @@ import { TEST_SIGNING_KEY, applyTestEnv } from "./helpers/env.js";
 
 applyTestEnv({ ALLOW_LOCALHOST_CLIENTS: "false" });
 
-const ISSUER = "https://auth.tezzeract.com";
+const ISSUER = "https://accounts.tezzeract.com";
 const USER_ID = "11111111-1111-4111-8111-111111111111";
 const ORG_ID = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
 

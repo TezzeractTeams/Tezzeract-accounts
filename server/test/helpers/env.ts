@@ -16,7 +16,7 @@ export const TEST_SIGNING_KEY = {
 export function testEnv(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     NODE_ENV: "test",
-    AUTH_ISSUER: "https://auth.tezzeract.com",
+    AUTH_ISSUER: "https://accounts.tezzeract.com",
     DATABASE_URL: "postgres://localhost:5432/tezzeract_auth_test",
     SUPABASE_URL: "https://project.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key-not-real",

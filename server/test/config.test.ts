@@ -5,7 +5,7 @@ import { testEnv, TEST_SIGNING_KEY } from "./helpers/env.js";
 describe("environment parsing", () => {
   it("accepts a complete environment", () => {
     const env = parseEnv(testEnv());
-    expect(env.AUTH_ISSUER).toBe("https://auth.tezzeract.com");
+    expect(env.AUTH_ISSUER).toBe("https://accounts.tezzeract.com");
     expect(env.OIDC_SIGNING_KEYS).toHaveLength(1);
   });
 
@@ -40,12 +40,12 @@ describe("environment parsing", () => {
 
   it("refuses a non-https issuer in production", () => {
     expect(() =>
-      parseEnv(testEnv({ NODE_ENV: "production", AUTH_ISSUER: "http://auth.tezzeract.com" })),
+      parseEnv(testEnv({ NODE_ENV: "production", AUTH_ISSUER: "http://accounts.tezzeract.com" })),
     ).toThrow(/https in production/);
   });
 
   it("requires the issuer to be a bare origin", () => {
-    expect(() => parseEnv(testEnv({ AUTH_ISSUER: "https://auth.tezzeract.com/login" }))).toThrow(
+    expect(() => parseEnv(testEnv({ AUTH_ISSUER: "https://accounts.tezzeract.com/login" }))).toThrow(
       /bare origin/,
     );
   });

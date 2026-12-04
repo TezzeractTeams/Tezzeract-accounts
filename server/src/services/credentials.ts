@@ -62,6 +62,28 @@ export interface CredentialStore {
   resetPassword(input: { token: string; password: string }): Promise<{ ok: boolean }>;
   resendVerification(input: { email: string; redirectTo: string }): Promise<void>;
   getUser(userId: string): Promise<CredentialUser | undefined>;
+
+  /* Account management, for a user already signed in to this service. */
+  verifyPassword(input: { userId: string; email: string; password: string }): Promise<boolean>;
+  updateName(input: { userId: string; name: string }): Promise<{ ok: boolean }>;
+  setPassword(input: { userId: string; password: string }): Promise<{ ok: boolean }>;
+  mfaEnabled(userId: string): Promise<boolean>;
+  beginMfaEnrollment(input: { userId: string; email: string; password: string }): Promise<
+    { ok: true; enrollment: MfaEnrollment; qrCode: string; secret: string } | { ok: false }
+  >;
+  completeMfaEnrollment(input: { enrollment: MfaEnrollment; code: string }): Promise<{ ok: boolean }>;
+  disableMfa(userId: string): Promise<{ ok: boolean }>;
+}
+
+/**
+ * A TOTP factor awaiting its first code. Holds the user's provider session,
+ * so it is sealed before it leaves the server (see routes/account.ts).
+ */
+export interface MfaEnrollment {
+  userId: string;
+  factorId: string;
+  accessToken: string;
+  refreshToken: string;
 }
 
 /* -------------------------------- Supabase -------------------------------- */
@@ -385,6 +407,121 @@ export const supabaseCredentials: CredentialStore = {
       return undefined;
     }
     return toCredentialUser(data.user);
+  },
+
+  async verifyPassword({ userId, email, password }) {
+    const client = scopedClient();
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
+      logProviderFailure("signInWithPassword", error?.status);
+      return false;
+    }
+    await client.auth.signOut({ scope: "local" }).catch(() => undefined);
+    return data.user.id === userId;
+  },
+
+  async updateName({ userId, name }) {
+    const { error } = await adminClient().auth.admin.updateUserById(userId, {
+      user_metadata: { name },
+    });
+    if (error) logProviderFailure("admin.updateUserById(name)", error.status);
+    return { ok: !error };
+  },
+
+  async setPassword({ userId, password }) {
+    const { error } = await adminClient().auth.admin.updateUserById(userId, { password });
+    if (error) logProviderFailure("admin.updateUserById(password)", error.status);
+    return { ok: !error };
+  },
+
+  async mfaEnabled(userId) {
+    const { data, error } = await adminClient().auth.admin.mfa.listFactors({ userId });
+    if (error) {
+      logProviderFailure("admin.mfa.listFactors", error.status);
+      return false;
+    }
+    return data.factors.some((factor) => factor.status === "verified");
+  },
+
+  async beginMfaEnrollment({ userId, email, password }) {
+    const admin = adminClient().auth.admin.mfa;
+    const { data: existing, error: listError } = await admin.listFactors({ userId });
+    if (listError) {
+      logProviderFailure("admin.mfa.listFactors", listError.status);
+      return { ok: false };
+    }
+    // An abandoned setup leaves an unverified factor that blocks a new one.
+    for (const factor of existing.factors) {
+      if (factor.status !== "verified") await admin.deleteFactor({ userId, id: factor.id });
+    }
+
+    const client = scopedClient();
+    const { data: signIn, error: signInError } = await client.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (signInError || !signIn.session || signIn.user.id !== userId) {
+      logProviderFailure("signInWithPassword", signInError?.status);
+      return { ok: false };
+    }
+
+    const { data, error } = await client.auth.mfa.enroll({
+      factorType: "totp",
+      friendlyName: "Authenticator app",
+    });
+    if (error) {
+      logProviderFailure("mfa.enroll", error.status);
+      return { ok: false };
+    }
+
+    return {
+      ok: true,
+      enrollment: {
+        userId,
+        factorId: data.id,
+        accessToken: signIn.session.access_token,
+        refreshToken: signIn.session.refresh_token,
+      },
+      qrCode: data.totp.qr_code,
+      secret: data.totp.secret,
+    };
+  },
+
+  async completeMfaEnrollment({ enrollment, code }) {
+    const client = scopedClient();
+    const { error: sessionError } = await client.auth.setSession({
+      access_token: enrollment.accessToken,
+      refresh_token: enrollment.refreshToken,
+    });
+    if (sessionError) {
+      logProviderFailure("setSession", sessionError.status);
+      return { ok: false };
+    }
+
+    const { error } = await client.auth.mfa.challengeAndVerify({
+      factorId: enrollment.factorId,
+      code,
+    });
+    if (error) logProviderFailure("mfa.challengeAndVerify", error.status);
+    await client.auth.signOut({ scope: "local" }).catch(() => undefined);
+    return { ok: !error };
+  },
+
+  async disableMfa(userId) {
+    const admin = adminClient().auth.admin.mfa;
+    const { data, error } = await admin.listFactors({ userId });
+    if (error) {
+      logProviderFailure("admin.mfa.listFactors", error.status);
+      return { ok: false };
+    }
+    for (const factor of data.factors) {
+      const { error: deleteError } = await admin.deleteFactor({ userId, id: factor.id });
+      if (deleteError) {
+        logProviderFailure("admin.mfa.deleteFactor", deleteError.status);
+        return { ok: false };
+      }
+    }
+    return { ok: true };
   },
 };
 

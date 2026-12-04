@@ -171,7 +171,7 @@ describe("the happy path, end to end", () => {
     const { payload, protectedHeader } = await jwtVerify(
       tokens.access_token,
       createLocalJWKSet(jwks as never),
-      { issuer: "https://auth.tezzeract.com", audience: "app" },
+      { issuer: "https://accounts.tezzeract.com", audience: "app" },
     );
 
     expect(protectedHeader.alg).toBe("ES256");
@@ -202,7 +202,7 @@ describe("the happy path, end to end", () => {
 
   it("does not let extra claims overwrite the registered ones", () => {
     const claims = decodeJwt(tokens.access_token);
-    expect(claims.iss).toBe("https://auth.tezzeract.com");
+    expect(claims.iss).toBe("https://accounts.tezzeract.com");
     expect(claims.aud).toBe("app");
     expect(typeof claims.exp).toBe("number");
   });

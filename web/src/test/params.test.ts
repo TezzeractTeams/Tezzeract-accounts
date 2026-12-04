@@ -32,7 +32,7 @@ describe("preserving OIDC parameters", () => {
     const original = "?interaction=abc123&client_id=contelli";
     let search = original;
     for (const path of ["/signup", "/forgot-password", "/login", "/mfa"] as const) {
-      search = new URL(withParams(path, search), "https://auth.tezzeract.com").search;
+      search = new URL(withParams(path, search), "https://accounts.tezzeract.com").search;
     }
     expect(extractParams(search)).toEqual({
       interaction: "abc123",

@@ -50,7 +50,153 @@ body {
   );
 }
 
-/* Respect a reduced-motion preference for the button's hover transition. */
+/*
+ * The account dashboard follows Tezzeract Drive's look. These mirror the
+ * tokens in Tezzeract-storage/app/globals.css and are scoped to the dashboard,
+ * so the per-client sign-in screens keep their own theming.
+ */
+.tz-account {
+  --tz-primary: #00378a;
+  --tz-gradient: linear-gradient(135deg, #00378a 0%, #00a9ee 100%);
+  --tz-text: #111827;
+  --tz-ink-soft: #565b68;
+  --tz-gray: #9a9fac;
+  --tz-gray-line: #eceef2;
+  --tz-gray-soft: #f1f2f5;
+  --tz-blue-soft: rgba(0, 169, 238, 0.12);
+  --tz-page-gradient: radial-gradient(
+      1100px 700px at 12% -10%,
+      rgba(0, 169, 238, 0.08) 0%,
+      transparent 55%
+    ),
+    radial-gradient(900px 700px at 100% 10%, rgba(0, 55, 138, 0.06) 0%, transparent 50%),
+    linear-gradient(160deg, #f0f4fa 0%, #f9fafb 45%, #eef2f8 100%);
+
+  font-family: "Figtree Variable", system-ui, sans-serif;
+  color: var(--tz-text);
+  background: var(--tz-page-gradient);
+}
+
+.bg-gradient-primary {
+  background-image: var(--tz-gradient);
+}
+
+.shadow-brand-sm {
+  box-shadow: 0 1px 2px rgba(0, 55, 138, 0.06);
+}
+
+.shadow-brand-xl {
+  box-shadow: 0 24px 48px -12px rgba(0, 55, 138, 0.18);
+}
+
+.drive-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--tz-gray-line);
+  background: #fff;
+  color: var(--tz-ink-soft);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s,
+    transform 0.1s;
+}
+
+.drive-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@keyframes tz-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tz-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tz-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Page changes and tab switches. */
+.tz-enter {
+  animation: tz-fade-up 0.22s ease-out both;
+}
+
+.tz-backdrop-enter {
+  animation: tz-fade 0.15s ease-out both;
+}
+
+.tz-dialog-enter {
+  animation: tz-pop 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.drive-btn:hover:not(:disabled) {
+  background: var(--tz-gray-soft);
+  color: var(--tz-text);
+}
+
+.drive-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.drive-btn:focus-visible {
+  outline: 2px solid #00a9ee;
+  outline-offset: 2px;
+}
+
+.drive-btn-dark {
+  background: var(--tz-primary);
+  color: #fff;
+  border-color: var(--tz-primary);
+}
+
+.drive-btn.drive-btn-dark:hover:not(:disabled) {
+  background: #002a6b;
+  color: #fff;
+  border-color: #002a6b;
+}
+
+.drive-btn-danger {
+  background: #dc2626;
+  color: #fff;
+  border-color: #dc2626;
+}
+
+.drive-btn.drive-btn-danger:hover:not(:disabled) {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
+}
+
+/* Respect a reduced-motion preference for every transition and animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

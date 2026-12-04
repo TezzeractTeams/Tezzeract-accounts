@@ -62,6 +62,7 @@ export const POLICIES = {
   "resend:ip": { windowSeconds: 3600, max: 10 },
   "resend:account": { windowSeconds: 3600, max: 5 },
   "orgs:user": { windowSeconds: 60, max: 120 },
+  "account:user": { windowSeconds: 300, max: 20 },
   "orgs:invite": { windowSeconds: 3600, max: 50 },
 } as const satisfies Record<string, RateLimitPolicy>;
 

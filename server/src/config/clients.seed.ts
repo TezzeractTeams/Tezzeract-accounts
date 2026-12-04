@@ -10,8 +10,11 @@ import type { ClientRecord } from "../contracts/clients.js";
  */
 export const DEFAULT_CLIENT_ID = "app";
 
+/** The account dashboard, served by this service at its own origin. */
+export const ACCOUNTS_CLIENT_ID = "accounts";
+
 /** RP-initiated logout lands here for the signed-out countdown screen. */
-export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://auth.tezzeract.com/signed-out";
+export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://accounts.tezzeract.com/signed-out";
 
 /** Local auth server origin when ALLOW_LOCALHOST_CLIENTS is set. */
 export const AUTH_SIGNED_OUT_URL_LOCALHOST = "http://localhost:3000/signed-out";
@@ -26,6 +29,16 @@ export const PRODUCTION_CLIENTS: ClientRecord[] = [
     redirect_uris: ["https://app.tezzeract.com/auth/callback"],
     post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION, "https://app.tezzeract.com/"],
     backchannel_logout_uri: "https://app.tezzeract.com/auth/backchannel-logout",
+    backchannel_logout_session_required: true,
+  },
+  {
+    client_id: ACCOUNTS_CLIENT_ID,
+    name: "Tezzeract Accounts",
+    logoUrl: "/brand/Tezzeract%20-%20Symbolic%20Logo%20%28Gradient%29.webp",
+    wordmarkUrl: "/brand/Tezzeract%20-%20Text%20Logo%20%28Gradient%29.png",
+    accentColor: "#009BE9",
+    redirect_uris: ["https://accounts.tezzeract.com/account/callback"],
+    post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION],
     backchannel_logout_session_required: true,
   },
   {
@@ -54,8 +67,18 @@ export const PRODUCTION_CLIENTS: ClientRecord[] = [
     // TODO: replace with a dedicated /brand/drive.svg once the asset exists.
     logoUrl: "/brand/Tezzeract%20-%20Symbolic%20Logo%20%28Gradient%29.webp",
     accentColor: "#009BE9",
-    redirect_uris: ["https://drive.tezzeract.com/auth/callback"],
-    post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION, "https://drive.tezzeract.com/"],
+    // localhost is listed here, not only behind ALLOW_LOCALHOST_CLIENTS, so a
+    // Drive dev server on :5176 can complete login against the deployed issuer.
+    // The production callback stays first. Loopback is exact-match only.
+    redirect_uris: [
+      "https://drive.tezzeract.com/auth/callback",
+      "http://localhost:5176/auth/callback",
+    ],
+    post_logout_redirect_uris: [
+      AUTH_SIGNED_OUT_URL_PRODUCTION,
+      "https://drive.tezzeract.com/",
+      "http://localhost:5176/",
+    ],
     backchannel_logout_uri: "https://drive.tezzeract.com/auth/backchannel-logout",
     backchannel_logout_session_required: true,
   },

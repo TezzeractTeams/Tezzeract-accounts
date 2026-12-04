@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./app";
 import { resolveApi } from "./api/auth";
+import "@fontsource-variable/figtree";
 import "./index.css";
 
 /**
