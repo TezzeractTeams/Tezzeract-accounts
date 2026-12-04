@@ -50,7 +50,7 @@ afterEach(() => {
 
 describe("account dashboard", () => {
   it("greets the signed-in user on the home page", async () => {
-    renderAt("/", stubApi());
+    renderAt("/home", stubApi());
     expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Tezzeract Drive/ })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Account" })).toBeInTheDocument();
@@ -79,7 +79,7 @@ describe("account dashboard", () => {
     expect(api.getMe).not.toHaveBeenCalled();
   });
 
-  it.each(["/login", "/signup", "/forgot-password", "/no-such-page", "/?client_id=app"])(
+  it.each(["/", "/login", "/signup", "/forgot-password", "/no-such-page", "/?client_id=app"])(
     "sends a signed-in visitor from %s to the home page",
     async (path) => {
       const api = stubApi({
@@ -90,6 +90,19 @@ describe("account dashboard", () => {
       expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeInTheDocument();
     },
   );
+
+  it("sends a signed-in visitor home when the open interaction is the accounts site", async () => {
+    const continueInteraction = vi.fn();
+    const api = stubApi({
+      getSessionStatus: vi.fn().mockResolvedValue({ signed_in: true }),
+      getInteractionStatus: vi.fn().mockResolvedValue({ active: true }),
+      continueInteraction,
+    });
+    renderAt("/login?interaction=abc&client_id=accounts", api);
+
+    expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeInTheDocument();
+    expect(continueInteraction).not.toHaveBeenCalled();
+  });
 
   it("keeps a signed-in visitor on login while an OIDC interaction is in progress", async () => {
     const assign = vi.fn();
@@ -394,6 +407,6 @@ describe("returnPathFromState", () => {
     state({ return_to: "/account/callback" }),
     state({ return_to: 42 }),
   ])("falls back to home for %s", (value) => {
-    expect(returnPathFromState(value)).toBe("/");
+    expect(returnPathFromState(value)).toBe("/home");
   });
 });

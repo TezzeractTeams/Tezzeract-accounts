@@ -26,8 +26,11 @@ import { Avatar } from "./account/ui";
  * the same path through /account/callback.
  */
 
+/** Product grid. Production: https://accounts.tezzeract.com/home */
+export const HOME_PATH = "/home";
+
 export const ACCOUNT_NAV = [
-  { to: "/", label: "Home", icon: House },
+  { to: HOME_PATH, label: "Home", icon: House },
   { to: "/personal-info", label: "Personal info", icon: UserRound },
   { to: "/security", label: "Security", icon: ShieldCheck },
   { to: "/devices", label: "Devices", icon: MonitorSmartphone },
@@ -54,7 +57,7 @@ const NAV_ITEM =
 
 function Brand(): JSX.Element {
   return (
-    <Link to="/" className="flex min-w-0 items-center gap-2 px-1">
+    <Link to={HOME_PATH} className="flex min-w-0 items-center gap-2 px-1">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-[9px] bg-gradient-primary">
         <img src="/images/logo.webp" alt="" className="h-5 w-5 object-contain" />
       </span>
@@ -72,7 +75,7 @@ function NavItems(): JSX.Element {
         <li key={to}>
           <NavLink
             to={to}
-            end={to === "/"}
+            end={to === HOME_PATH}
             className={({ isActive }) =>
               cn(NAV_ITEM, isActive && "bg-[var(--tz-gray-soft)] text-[var(--tz-text)]")
             }
