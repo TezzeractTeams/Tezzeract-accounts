@@ -10,6 +10,9 @@ import type { ClientRecord } from "../contracts/clients.js";
  */
 export const DEFAULT_CLIENT_ID = "app";
 
+/** The account dashboard, served by this service at its own origin. */
+export const ACCOUNTS_CLIENT_ID = "accounts";
+
 /** RP-initiated logout lands here for the signed-out countdown screen. */
 export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://accounts.tezzeract.com/signed-out";
 
@@ -26,6 +29,16 @@ export const PRODUCTION_CLIENTS: ClientRecord[] = [
     redirect_uris: ["https://app.tezzeract.com/auth/callback"],
     post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION, "https://app.tezzeract.com/"],
     backchannel_logout_uri: "https://app.tezzeract.com/auth/backchannel-logout",
+    backchannel_logout_session_required: true,
+  },
+  {
+    client_id: ACCOUNTS_CLIENT_ID,
+    name: "Tezzeract Accounts",
+    logoUrl: "/brand/Tezzeract%20-%20Symbolic%20Logo%20%28Gradient%29.webp",
+    wordmarkUrl: "/brand/Tezzeract%20-%20Text%20Logo%20%28Gradient%29.png",
+    accentColor: "#009BE9",
+    redirect_uris: ["https://accounts.tezzeract.com/account/callback"],
+    post_logout_redirect_uris: [AUTH_SIGNED_OUT_URL_PRODUCTION],
     backchannel_logout_session_required: true,
   },
   {

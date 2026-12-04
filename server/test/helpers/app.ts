@@ -4,6 +4,7 @@ import type { Express } from "express";
 import { buildConfiguration } from "../../src/oidc/configuration.js";
 import { createApp } from "../../src/http/app.js";
 import { env } from "../../src/config/env.js";
+import { installDeviceTracking } from "../../src/oidc/deviceTracking.js";
 import { installLogoutRevocation } from "../../src/oidc/logoutRevocation.js";
 
 /**
@@ -26,6 +27,7 @@ export function createTestApp(): { app: Express; provider: Provider } {
 
   const provider = new Provider(env().AUTH_ISSUER, configuration);
   installLogoutRevocation(provider);
+  installDeviceTracking(provider);
   const app = createApp({ provider, serveWeb: false, version: "test" });
   return { app, provider };
 }

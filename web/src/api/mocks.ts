@@ -1,5 +1,5 @@
 import type { AuthApi } from "./auth";
-import { ApiError } from "./types";
+import { ApiError, type AccountEvent, type Device } from "./types";
 
 /**
  * In-memory stand-in for the server, so the screens can be developed and
@@ -30,6 +30,79 @@ const latency = (ms = 600): Promise<void> =>
 
 let mfaPending = false;
 
+const mockAccount = { name: "Ada Lovelace", mfaEnabled: false };
+
+const minutesAgo = (minutes: number): string =>
+  new Date(Date.now() - minutes * 60_000).toISOString();
+
+let mockDevices: Device[] = [
+  {
+    id: "d-mac",
+    user_agent:
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+    ip: "203.0.113.7",
+    signed_in_at: minutesAgo(60 * 26),
+    last_active_at: minutesAgo(1),
+    current: true,
+    apps: ["Tezzeract Accounts", "Tezzeract Drive"],
+  },
+  {
+    id: "d-iphone",
+    user_agent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    ip: "198.51.100.23",
+    signed_in_at: minutesAgo(60 * 24 * 6),
+    last_active_at: minutesAgo(60 * 3),
+    current: false,
+    apps: ["Tezzeract Talk"],
+  },
+  {
+    id: "d-windows",
+    user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+    ip: "192.0.2.144",
+    signed_in_at: minutesAgo(60 * 24 * 12),
+    last_active_at: minutesAgo(60 * 24 * 2),
+    current: false,
+    apps: ["Tezzeract", "Tezzeract Drive"],
+  },
+];
+
+const mockEvents: AccountEvent[] = [
+  {
+    type: "sign_in",
+    user_agent: mockDevices[0]?.user_agent ?? "",
+    ip: "203.0.113.7",
+    at: minutesAgo(60 * 26),
+  },
+  {
+    type: "mfa_disabled",
+    user_agent: mockDevices[0]?.user_agent ?? "",
+    ip: "203.0.113.7",
+    at: minutesAgo(60 * 50),
+  },
+  {
+    type: "sign_in",
+    user_agent: mockDevices[1]?.user_agent ?? "",
+    ip: "198.51.100.23",
+    at: minutesAgo(60 * 24 * 6),
+  },
+  {
+    type: "password_changed",
+    user_agent: mockDevices[2]?.user_agent ?? "",
+    ip: "192.0.2.144",
+    at: minutesAgo(60 * 24 * 9),
+  },
+];
+
+function logEvent(type: AccountEvent["type"]): void {
+  mockEvents.unshift({
+    type,
+    user_agent: mockDevices[0]?.user_agent ?? "",
+    ip: "203.0.113.7",
+    at: new Date().toISOString(),
+  });
+}
+
 export const mockApi: AuthApi = {
   async getClientConfig(clientId) {
     await latency(200);
@@ -57,6 +130,15 @@ export const mockApi: AuthApi = {
           accentColor: "#00378A",
           postLoginWelcome: false,
           postSignOutReturnUrl: "https://contelli.co/",
+        };
+      case "accounts":
+        return {
+          name: "Tezzeract Accounts",
+          logoUrl: "/brand/Tezzeract%20-%20Symbolic%20Logo%20%28Gradient%29.webp",
+          wordmarkUrl: "/brand/Tezzeract%20-%20Text%20Logo%20%28Gradient%29.png",
+          accentColor: "#009BE9",
+          postLoginWelcome: false,
+          postSignOutReturnUrl: "https://accounts.tezzeract.com/",
         };
       case "boom":
         // Exercises the "fall back to Tezzeract defaults on failure" path.
@@ -153,5 +235,89 @@ export const mockApi: AuthApi = {
   async getPostLoginContinue() {
     await latency(100);
     return undefined;
+  },
+
+  async getMe() {
+    await latency(200);
+    return {
+      user: {
+        id: "11111111-1111-4111-8111-111111111111",
+        email: "ok@tezzeract.com",
+        name: mockAccount.name,
+        email_verified: true,
+      },
+      security: { mfa_enabled: mockAccount.mfaEnabled },
+      standing: "active",
+      memberships: [{ org_id: "3f2504e0-4f89-11d3-9a0c-0305e82c3301", role: "admin" }],
+    };
+  },
+
+  async updateProfile({ name }) {
+    await latency();
+    mockAccount.name = name;
+    logEvent("name_changed");
+  },
+
+  async changePassword({ current_password }) {
+    await latency();
+    if (current_password !== PASSWORD) {
+      throw new ApiError("invalid_credentials", "Incorrect email or password.", 401);
+    }
+    logEvent("password_changed");
+  },
+
+  async beginMfaEnrollment({ password }) {
+    await latency();
+    if (password !== PASSWORD) {
+      throw new ApiError("invalid_credentials", "Incorrect email or password.", 401);
+    }
+    return {
+      qr_code:
+        "data:image/svg+xml;utf-8," +
+        encodeURIComponent(
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#eee"/><rect x="2" y="2" width="6" height="6"/></svg>',
+        ),
+      secret: "JBSWY3DPEHPK3PXP",
+    };
+  },
+
+  async verifyMfaEnrollment({ code }) {
+    await latency();
+    if (code.replace(/\s+/g, "") !== MFA_CODE) {
+      throw new ApiError("invalid_credentials", "That code is not correct.", 401);
+    }
+    mockAccount.mfaEnabled = true;
+    logEvent("mfa_enabled");
+  },
+
+  async disableMfa({ password }) {
+    await latency();
+    if (password !== PASSWORD) {
+      throw new ApiError("invalid_credentials", "Incorrect email or password.", 401);
+    }
+    mockAccount.mfaEnabled = false;
+    logEvent("mfa_disabled");
+  },
+
+  async getDevices() {
+    await latency(250);
+    return mockDevices;
+  },
+
+  async revokeDevice(id) {
+    await latency();
+    mockDevices = mockDevices.filter((device) => device.id !== id || device.current);
+    logEvent("session_revoked");
+  },
+
+  async revokeOtherDevices() {
+    await latency();
+    mockDevices = mockDevices.filter((device) => device.current);
+    logEvent("session_revoked");
+  },
+
+  async getActivity() {
+    await latency(250);
+    return mockEvents.slice(0, 20);
   },
 };
