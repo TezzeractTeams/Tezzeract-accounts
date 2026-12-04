@@ -22,7 +22,52 @@ import { useClientConfig } from "../theme/ClientConfigProvider";
  * On success the server returns an opaque `redirect_to`, which is handed
  * straight to location.assign. This screen never inspects, parses or
  * constructs that URL, and never reads redirect_uri from the query string.
+ *
+ * A visit with no authorization in progress is someone opening the accounts
+ * site itself. That starts the accounts client's own sign-in, which lands on
+ * the accounts home page after a successful login.
  */
+
+/** Set before leaving for /api/account/signin, so a bounce back does not loop. */
+const ACCOUNTS_SIGNIN_ATTEMPT = "tz_accounts_signin";
+
+/**
+ * StrictMode remounts this screen once. Remembering the decision on `window`
+ * keeps the second mount from starting sign-in again; a real navigation loads
+ * a new document and clears it.
+ */
+const ACCOUNTS_SIGNIN_STARTED = "__tzAccountsSignInStarted";
+
+type AccountsSignInDecision = "start" | "failed";
+
+function accountsSignInDecision(): AccountsSignInDecision | undefined {
+  return (window as Window & { [ACCOUNTS_SIGNIN_STARTED]?: AccountsSignInDecision })[
+    ACCOUNTS_SIGNIN_STARTED
+  ];
+}
+
+function rememberAccountsSignInDecision(decision: AccountsSignInDecision): void {
+  (window as Window & { [ACCOUNTS_SIGNIN_STARTED]?: AccountsSignInDecision })[
+    ACCOUNTS_SIGNIN_STARTED
+  ] = decision;
+}
+
+function readAccountsSignInAttempt(): boolean {
+  try {
+    return sessionStorage.getItem(ACCOUNTS_SIGNIN_ATTEMPT) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeAccountsSignInAttempt(active: boolean): void {
+  try {
+    if (active) sessionStorage.setItem(ACCOUNTS_SIGNIN_ATTEMPT, "1");
+    else sessionStorage.removeItem(ACCOUNTS_SIGNIN_ATTEMPT);
+  } catch {
+    // Private mode still gets one attempt per document via the window flag.
+  }
+}
 
 // Only shape is validated client-side. The password length floor is enforced
 // on the server; applying it here too would tell someone whose password
@@ -40,53 +85,98 @@ export function Login(): JSX.Element {
   const [searchParams] = useSearchParams();
   const { linkTo, interaction: interactionParam } = usePreservedParams();
   const submitError = useSubmitError();
-  const { config } = useClientConfig();
+  const { config, loading: configLoading } = useClientConfig();
   const [interactionActive, setInteractionActive] = useState<boolean | null>(null);
   const [bootstrappingDev, setBootstrappingDev] = useState(false);
+  const [bootstrappingAccounts, setBootstrappingAccounts] = useState(false);
+  const [accountsSignInFailed, setAccountsSignInFailed] = useState(false);
   const [autoContinuing, setAutoContinuing] = useState(false);
   const devBootstrapStarted = useRef(false);
-  const autoContinueStarted = useRef(false);
   const oauthFailed = searchParams.get("oauth_error") === "1";
 
   useEffect(() => {
-    void api.getInteractionStatus().then(async (status) => {
-      setInteractionActive(status.active);
+    let cancelled = false;
+    void api
+      .getInteractionStatus()
+      .then((status) => {
+        if (!cancelled) setInteractionActive(status.active);
+      })
+      .catch(() => {
+        if (!cancelled) setInteractionActive(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
 
-      if (status.active && !autoContinueStarted.current) {
-        autoContinueStarted.current = true;
-        try {
-          const session = await api.getSessionStatus();
-          if (session.signed_in) {
-            setAutoContinuing(true);
-            const result = await api.continueInteraction();
-            if ("mfa_required" in result) {
-              void navigate(linkTo("/mfa"));
-              return;
-            }
-            if ("welcome" in result) {
-              void navigate(linkTo("/welcome"));
-              return;
-            }
-            window.location.assign(result.redirect_to);
-            return;
-          }
-        } catch {
-          setAutoContinuing(false);
+  useEffect(() => {
+    if (interactionActive !== true) return;
+    let cancelled = false;
+
+    void (async () => {
+      try {
+        const session = await api.getSessionStatus();
+        if (cancelled || !session.signed_in) return;
+        setAutoContinuing(true);
+        const result = await api.continueInteraction();
+        if (cancelled) return;
+        if ("mfa_required" in result) {
+          void navigate(linkTo("/mfa"));
+          return;
         }
+        if ("welcome" in result) {
+          void navigate(linkTo("/welcome"));
+          return;
+        }
+        window.location.assign(result.redirect_to);
+      } catch {
+        if (!cancelled) setAutoContinuing(false);
       }
+    })();
 
-      if (
-        !status.active &&
-        config.devRedirectUri &&
-        !interactionParam &&
-        !devBootstrapStarted.current
-      ) {
-        devBootstrapStarted.current = true;
-        setBootstrappingDev(true);
-        await startDevAuthorize(config.devRedirectUri);
-      }
-    });
-  }, [api, config.devRedirectUri, interactionParam, linkTo, navigate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [api, interactionActive, linkTo, navigate]);
+
+  useEffect(() => {
+    if (interactionActive === true) {
+      writeAccountsSignInAttempt(false);
+      return;
+    }
+    if (interactionActive !== false || configLoading) return;
+
+    if (config.devRedirectUri && !interactionParam && !devBootstrapStarted.current) {
+      devBootstrapStarted.current = true;
+      setBootstrappingDev(true);
+      void startDevAuthorize(config.devRedirectUri);
+      return;
+    }
+    if (config.devRedirectUri) return;
+
+    const decision = accountsSignInDecision();
+    if (decision === "start") {
+      setBootstrappingAccounts(true);
+      return;
+    }
+    if (decision === "failed") {
+      setAccountsSignInFailed(true);
+      return;
+    }
+
+    // Came back from /api/account/signin without an interaction to finish.
+    if (readAccountsSignInAttempt()) {
+      rememberAccountsSignInDecision("failed");
+      writeAccountsSignInAttempt(false);
+      setAccountsSignInFailed(true);
+      return;
+    }
+
+    rememberAccountsSignInDecision("start");
+    writeAccountsSignInAttempt(true);
+    setBootstrappingAccounts(true);
+    window.location.assign("/api/account/signin?return_to=/");
+  }, [config.devRedirectUri, configLoading, interactionActive, interactionParam]);
 
   const {
     register,
@@ -123,10 +213,15 @@ export function Login(): JSX.Element {
     }
   };
 
+  const waitingForAccountsSignIn =
+    interactionActive === false && !config.devRedirectUri && !accountsSignInFailed;
+
   if (
     autoContinuing ||
     bootstrappingDev ||
-    (interactionActive === null && config.devRedirectUri)
+    bootstrappingAccounts ||
+    interactionActive === null ||
+    waitingForAccountsSignIn
   ) {
     return (
       <AuthLayout title="Sign in" description="Preparing your sign-in session…">
@@ -154,10 +249,9 @@ export function Login(): JSX.Element {
           </Alert>
         )}
 
-        {interactionActive === false && !config.devRedirectUri && (
+        {accountsSignInFailed && (
           <Alert variant="error">
-            This page only works as part of a sign-in from your app. Open your app and choose sign
-            in there — do not bookmark <code className="text-xs">/login</code> on its own.
+            We couldn't start sign-in. Refresh the page to try again.
           </Alert>
         )}
 

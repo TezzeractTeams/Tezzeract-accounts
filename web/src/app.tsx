@@ -1,6 +1,7 @@
+import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import type { AuthApi } from "./api/auth";
-import { ApiProvider } from "./api/context";
+import { ApiProvider, useApi } from "./api/context";
 import { ClientConfigProvider } from "./theme/ClientConfigProvider";
 import { clientIdFrom } from "./oidc/params";
 import { clientIdFromLogoutState } from "./oidc/signedOut";
@@ -44,6 +45,53 @@ function resolveClientId(pathname: string, search: string): string | undefined {
   );
 }
 
+type SignedInDecision = "pending" | "home" | "stay";
+
+/**
+ * Where a public URL should go once we know whether this browser is signed in.
+ *
+ * Home when there is a session and no OIDC interaction in progress. An active
+ * interaction stays put so a product sign-in can finish. A failed check stays
+ * put too: the screen the visitor asked for is safer than guessing they are
+ * signed in.
+ */
+function useSignedInDecision(): SignedInDecision {
+  const api = useApi();
+  const [decision, setDecision] = useState<SignedInDecision>("pending");
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [session, interaction] = await Promise.all([
+          api.getSessionStatus(),
+          api.getInteractionStatus(),
+        ]);
+        if (cancelled) return;
+        setDecision(session.signed_in && !interaction.active ? "home" : "stay");
+      } catch {
+        if (!cancelled) setDecision("stay");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api]);
+
+  return decision;
+}
+
+/**
+ * Signed-in visitors opening any public accounts URL land on the home page.
+ * Dashboard pages, sign-out, and one-time email links are not wrapped in this.
+ */
+function WhenSignedInGoHome({ children }: { children: ReactNode }): JSX.Element | null {
+  const decision = useSignedInDecision();
+  if (decision === "pending") return null;
+  if (decision === "home") return <Navigate to="/" replace />;
+  return <>{children}</>;
+}
+
 function ThemedRoutes(): JSX.Element {
   const location = useLocation();
 
@@ -53,29 +101,74 @@ function ThemedRoutes(): JSX.Element {
       title={isAccountPath(location.pathname) ? "Tezzeract Accounts" : undefined}
     >
       <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
-        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route
+          path="/login"
+          element={
+            <WhenSignedInGoHome>
+              <Login />
+            </WhenSignedInGoHome>
+          }
+        />
+        <Route
+          path="/signup"
+          element={
+            <WhenSignedInGoHome>
+              <Signup />
+            </WhenSignedInGoHome>
+          }
+        />
+        <Route
+          path="/forgot-password"
+          element={
+            <WhenSignedInGoHome>
+              <ForgotPassword />
+            </WhenSignedInGoHome>
+          }
+        />
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
-        <Route path="/mfa" element={<Mfa />} />
+        <Route
+          path="/mfa"
+          element={
+            <WhenSignedInGoHome>
+              <Mfa />
+            </WhenSignedInGoHome>
+          }
+        />
         <Route path="/logout" element={<Logout />} />
-        <Route path="/signed-out" element={<SignedOut />} />
+        <Route
+          path="/signed-out"
+          element={
+            <WhenSignedInGoHome>
+              <SignedOut />
+            </WhenSignedInGoHome>
+          }
+        />
         <Route path="/welcome" element={<Welcome />} />
         <Route path="/dev/callback" element={<DevCallback />} />
-        <Route path="/error" element={<ErrorPage />} />
+        <Route
+          path="/error"
+          element={
+            <WhenSignedInGoHome>
+              <ErrorPage />
+            </WhenSignedInGoHome>
+          }
+        />
 
         <Route path="/account/callback" element={<AccountCallback />} />
 
         {/*
           The account dashboard. A root URL carrying query parameters is an
-          older sign-in link, which still goes to the login screen.
+          older sign-in link. A signed-in visitor still goes home; everyone
+          else continues to the login screen.
         */}
         <Route
           path="/"
           element={
             location.search ? (
-              <Navigate to={`/login${location.search}`} replace />
+              <WhenSignedInGoHome>
+                <Navigate to={`/login${location.search}`} replace />
+              </WhenSignedInGoHome>
             ) : (
               <AccountLayout />
             )
@@ -91,10 +184,17 @@ function ThemedRoutes(): JSX.Element {
         </Route>
 
         {/*
-          An unknown path is a broken or tampered link, which is the error
-          screen's job rather than a 404 of its own.
+          An unknown path is a broken or tampered link. A signed-in visitor
+          goes home; everyone else gets the error screen rather than a 404.
         */}
-        <Route path="*" element={<Navigate to="/error" replace />} />
+        <Route
+          path="*"
+          element={
+            <WhenSignedInGoHome>
+              <Navigate to="/error" replace />
+            </WhenSignedInGoHome>
+          }
+        />
       </Routes>
     </ClientConfigProvider>
   );
