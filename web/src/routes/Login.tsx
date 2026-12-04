@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { useApi } from "../api/context";
+import { HOME_PATH } from "../components/AccountLayout";
 import { Alert } from "../components/Alert";
 import { AuthLayout } from "../components/AuthLayout";
 import { PasswordInput } from "../components/PasswordInput";
@@ -175,7 +176,7 @@ export function Login(): JSX.Element {
     rememberAccountsSignInDecision("start");
     writeAccountsSignInAttempt(true);
     setBootstrappingAccounts(true);
-    window.location.assign("/api/account/signin?return_to=/");
+    window.location.assign(`/api/account/signin?return_to=${encodeURIComponent(HOME_PATH)}`);
   }, [config.devRedirectUri, configLoading, interactionActive, interactionParam]);
 
   const {

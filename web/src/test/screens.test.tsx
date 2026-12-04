@@ -116,7 +116,7 @@ describe("login screen", () => {
     );
 
     await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("/api/account/signin?return_to=/");
+      expect(assign).toHaveBeenCalledWith("/api/account/signin?return_to=%2Fhome");
     });
     expect(screen.queryByText(/do not bookmark/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/only works as part of a sign-in/i)).not.toBeInTheDocument();

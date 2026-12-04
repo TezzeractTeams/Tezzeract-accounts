@@ -16,7 +16,7 @@ import { VerifyEmail } from "./routes/VerifyEmail";
 import { Welcome } from "./routes/Welcome";
 import { SignedOut } from "./routes/SignedOut";
 import { DevCallback } from "./routes/DevCallback";
-import { ACCOUNT_NAV, AccountLayout } from "./components/AccountLayout";
+import { ACCOUNT_NAV, AccountLayout, HOME_PATH } from "./components/AccountLayout";
 import { AccountCallback } from "./routes/account/AccountCallback";
 import { DataPrivacy } from "./routes/account/ComingSoon";
 import { Devices } from "./routes/account/Devices";
@@ -35,7 +35,7 @@ import { OrganisationDetail } from "./routes/account/OrganisationDetail";
 const ACCOUNT_PATHS = new Set<string>([...ACCOUNT_NAV.map((item) => item.to), "/account/callback"]);
 
 const isAccountPath = (pathname: string): boolean =>
-  ACCOUNT_PATHS.has(pathname) || pathname.startsWith("/organisations/");
+  pathname === "/" || ACCOUNT_PATHS.has(pathname) || pathname.startsWith("/organisations/");
 
 function resolveClientId(pathname: string, search: string): string | undefined {
   return (
@@ -50,13 +50,15 @@ type SignedInDecision = "pending" | "home" | "stay";
 /**
  * Where a public URL should go once we know whether this browser is signed in.
  *
- * Home when there is a session and no OIDC interaction in progress. An active
- * interaction stays put so a product sign-in can finish. A failed check stays
+ * Home when there is a session and this visit is the accounts site itself,
+ * including an accounts sign-in that is still open. An interaction for another
+ * client stays put so that product sign-in can finish. A failed check stays
  * put too: the screen the visitor asked for is safer than guessing they are
  * signed in.
  */
 function useSignedInDecision(): SignedInDecision {
   const api = useApi();
+  const location = useLocation();
   const [decision, setDecision] = useState<SignedInDecision>("pending");
 
   useEffect(() => {
@@ -68,7 +70,9 @@ function useSignedInDecision(): SignedInDecision {
           api.getInteractionStatus(),
         ]);
         if (cancelled) return;
-        setDecision(session.signed_in && !interaction.active ? "home" : "stay");
+        const clientId = clientIdFrom(location.search);
+        const productSignIn = interaction.active && clientId !== "accounts";
+        setDecision(session.signed_in && !productSignIn ? "home" : "stay");
       } catch {
         if (!cancelled) setDecision("stay");
       }
@@ -76,7 +80,7 @@ function useSignedInDecision(): SignedInDecision {
     return () => {
       cancelled = true;
     };
-  }, [api]);
+  }, [api, location.search]);
 
   return decision;
 }
@@ -88,7 +92,7 @@ function useSignedInDecision(): SignedInDecision {
 function WhenSignedInGoHome({ children }: { children: ReactNode }): JSX.Element | null {
   const decision = useSignedInDecision();
   if (decision === "pending") return null;
-  if (decision === "home") return <Navigate to="/" replace />;
+  if (decision === "home") return <Navigate to={HOME_PATH} replace />;
   return <>{children}</>;
 }
 
@@ -158,9 +162,10 @@ function ThemedRoutes(): JSX.Element {
         <Route path="/account/callback" element={<AccountCallback />} />
 
         {/*
-          The account dashboard. A root URL carrying query parameters is an
-          older sign-in link. A signed-in visitor still goes home; everyone
-          else continues to the login screen.
+          The account dashboard. The product grid lives at /home. A bare /
+          goes there. A root URL carrying query parameters is an older
+          sign-in link: a signed-in visitor still goes home; everyone else
+          continues to the login screen.
         */}
         <Route
           path="/"
@@ -174,7 +179,8 @@ function ThemedRoutes(): JSX.Element {
             )
           }
         >
-          <Route index element={<Overview />} />
+          <Route index element={<Navigate to={HOME_PATH} replace />} />
+          <Route path="home" element={<Overview />} />
           <Route path="personal-info" element={<PersonalInfo />} />
           <Route path="security" element={<Security />} />
           <Route path="devices" element={<Devices />} />
