@@ -32,6 +32,7 @@ function stubApi(overrides: Partial<AuthApi> = {}): AuthApi {
     resendVerification: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
     getInteractionStatus: vi.fn().mockResolvedValue({ active: true }),
+    getSessionStatus: vi.fn().mockResolvedValue({ signed_in: false }),
     checkWelcomeAccess: vi.fn().mockResolvedValue(undefined),
     getPostLoginContinue: vi.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -96,6 +97,33 @@ describe("login screen", () => {
 
     expect(await screen.findByText(/enter your email address/i)).toBeInTheDocument();
     expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it("starts an accounts sign-in when the page is opened on its own", async () => {
+    sessionStorage.clear();
+    delete (window as Window & { __tzAccountsSignInStarted?: string }).__tzAccountsSignInStarted;
+
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, assign },
+    });
+
+    renderAt(
+      "/login",
+      stubApi({ getInteractionStatus: vi.fn().mockResolvedValue({ active: false }) }),
+    );
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith("/api/account/signin?return_to=/");
+    });
+    expect(screen.queryByText(/do not bookmark/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/only works as part of a sign-in/i)).not.toBeInTheDocument();
+
+    Object.defineProperty(window, "location", { configurable: true, value: original });
+    sessionStorage.clear();
+    delete (window as Window & { __tzAccountsSignInStarted?: string }).__tzAccountsSignInStarted;
   });
 
   it("offers Google sign-in via the server oauth route", async () => {

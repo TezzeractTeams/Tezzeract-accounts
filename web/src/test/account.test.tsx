@@ -71,9 +71,40 @@ describe("account dashboard", () => {
   });
 
   it("still sends a root URL with sign-in parameters to the login screen", async () => {
-    const api = stubApi();
+    const api = stubApi({
+      getSessionStatus: vi.fn().mockResolvedValue({ signed_in: false }),
+    });
     renderAt("/?client_id=app&interaction=abc", api);
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(api.getMe).not.toHaveBeenCalled();
+  });
+
+  it.each(["/login", "/signup", "/forgot-password", "/no-such-page", "/?client_id=app"])(
+    "sends a signed-in visitor from %s to the home page",
+    async (path) => {
+      const api = stubApi({
+        getSessionStatus: vi.fn().mockResolvedValue({ signed_in: true }),
+        getInteractionStatus: vi.fn().mockResolvedValue({ active: false }),
+      });
+      renderAt(path, api);
+      expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeInTheDocument();
+    },
+  );
+
+  it("keeps a signed-in visitor on login while an OIDC interaction is in progress", async () => {
+    const assign = vi.fn();
+    vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, assign });
+
+    const api = stubApi({
+      getSessionStatus: vi.fn().mockResolvedValue({ signed_in: true }),
+      getInteractionStatus: vi.fn().mockResolvedValue({ active: true }),
+      continueInteraction: vi.fn().mockResolvedValue({ redirect_to: "https://app.tezzeract.com/" }),
+    });
+    renderAt("/login?interaction=abc", api);
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith("https://app.tezzeract.com/");
+    });
     expect(api.getMe).not.toHaveBeenCalled();
   });
 });
