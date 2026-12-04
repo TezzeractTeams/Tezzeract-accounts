@@ -129,6 +129,37 @@ export function AccountLayout(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
+  // The provider session can end elsewhere (e.g. another product's /end_session),
+  // so an open tab re-checks it whenever it regains attention.
+  const signedIn = account !== undefined;
+  useEffect(() => {
+    if (!signedIn) return;
+    let checking = false;
+    const recheck = (): void => {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      api
+        .getMe()
+        .then(setAccount)
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && error.code === "unauthenticated") {
+            window.location.assign("/login");
+          }
+        })
+        .finally(() => {
+          checking = false;
+        });
+    };
+    const interval = window.setInterval(recheck, 60_000);
+    document.addEventListener("visibilitychange", recheck);
+    window.addEventListener("focus", recheck);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", recheck);
+      window.removeEventListener("focus", recheck);
+    };
+  }, [api, signedIn]);
+
   return (
     <div className="tz-account flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
       <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[var(--tz-gray-line)] bg-white px-3.5 py-5 md:flex">
