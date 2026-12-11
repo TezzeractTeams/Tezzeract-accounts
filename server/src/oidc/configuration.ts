@@ -182,10 +182,9 @@ export function buildConfiguration(): Configuration {
          * which the strict CSP (`default-src 'self'`, no unsafe-inline)
          * blocks. Rather than weaken the CSP with a nonce for one page, this
          * auto-submits via /logout-confirm.js (same-origin, CSP-safe). A real
-         * submit button remains for noscript and as a fallback. The usual
-         * sign-out path is web/'s /logout screen calling POST /api/logout;
-         * this page is only reached when another product starts logout at
-         * /end_session.
+         * submit button remains for noscript and as a fallback. Accounts and
+         * every other product start logout here, so one confirm destroys the
+         * session and backchannel-notifies the rest.
          */
         logoutSource(ctx, form) {
           /**
