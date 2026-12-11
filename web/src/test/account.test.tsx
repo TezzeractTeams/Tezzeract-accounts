@@ -65,9 +65,27 @@ describe("account dashboard", () => {
     });
     renderAt("/security", api);
 
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith("/api/account/signin?return_to=%2Fsecurity");
     });
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the dashboard off screen when / has no session", async () => {
+    const assign = vi.fn();
+    vi.spyOn(window, "location", "get").mockReturnValue({ ...window.location, assign });
+
+    const api = stubApi({
+      getMe: vi.fn().mockRejectedValue(new ApiError("unauthenticated", "Sign in.", 401)),
+    });
+    renderAt("/", api);
+
+    expect(screen.queryByRole("navigation", { name: "Account" })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith("/api/account/signin?return_to=%2F");
+    });
+    expect(screen.queryByRole("link", { name: /Tezzeract Drive/ })).not.toBeInTheDocument();
   });
 
   it("still sends a root URL with sign-in parameters to the login screen", async () => {

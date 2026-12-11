@@ -60,7 +60,7 @@ describe("logout screen", () => {
 
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith(
-        "/end_session?client_id=accounts&post_logout_redirect_uri=https%3A%2F%2Faccounts.tezzeract.com%2Fsigned-out&state=accounts",
+        "/end_session?client_id=accounts&post_logout_redirect_uri=https%3A%2F%2Faccounts.tezzeract.com%2Flogin&state=accounts",
       );
     });
 

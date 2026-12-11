@@ -46,6 +46,19 @@ describe("client registry", () => {
     );
   });
 
+  it("registers the accounts login URL for accounts and drive", () => {
+    expect(isAllowedPostLogoutRedirectUri("accounts", "https://accounts.tezzeract.com/login")).toBe(
+      true,
+    );
+    expect(isAllowedPostLogoutRedirectUri("drive", "https://accounts.tezzeract.com/login")).toBe(
+      true,
+    );
+    applyTestEnv({ AUTH_ISSUER: "http://localhost:3000" });
+    expect(isAllowedPostLogoutRedirectUri("accounts", "http://localhost:3000/login")).toBe(true);
+    expect(isAllowedPostLogoutRedirectUri("drive", "http://localhost:3000/login")).toBe(true);
+    expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
+  });
+
   it("derives postSignOutReturnUrl from the product home, not /signed-out", () => {
     expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
     expect(isAllowedPostLogoutRedirectUri("drive", "https://accounts.tezzeract.com/signed-out")).toBe(

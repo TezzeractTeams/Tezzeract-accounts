@@ -78,6 +78,15 @@ function build(): Map<string, ClientRecord> {
       }
     }
 
+    // Accounts and Drive both finish logout on this issuer's login screen.
+    // Appended after product homes so postSignOutReturnUrl still prefers those.
+    if (client.client_id === ACCOUNTS_CLIENT_ID || client.client_id === "drive") {
+      const login = `${env().AUTH_ISSUER}/login`;
+      if (!post_logout_redirect_uris.includes(login)) {
+        post_logout_redirect_uris = [...post_logout_redirect_uris, login];
+      }
+    }
+
     let backchannel_logout_uri = client.backchannel_logout_uri;
     if (allowLocalhost) {
       const localBackchannel = LOCALHOST_BACKCHANNEL_LOGOUT_URIS[client.client_id];

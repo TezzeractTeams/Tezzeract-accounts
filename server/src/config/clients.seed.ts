@@ -16,6 +16,9 @@ export const ACCOUNTS_CLIENT_ID = "accounts";
 /** RP-initiated logout lands here for the signed-out countdown screen. */
 export const AUTH_SIGNED_OUT_URL_PRODUCTION = "https://accounts.tezzeract.com/signed-out";
 
+/** Accounts and Drive logout land on the two-column accounts login. */
+export const AUTH_LOGIN_URL_PRODUCTION = "https://accounts.tezzeract.com/login";
+
 /** Local auth server origin when ALLOW_LOCALHOST_CLIENTS is set. */
 export const AUTH_SIGNED_OUT_URL_LOCALHOST = "http://localhost:3000/signed-out";
 
@@ -78,6 +81,7 @@ export const PRODUCTION_CLIENTS: ClientRecord[] = [
       AUTH_SIGNED_OUT_URL_PRODUCTION,
       "https://drive.tezzeract.com/",
       "http://localhost:5176/",
+      AUTH_LOGIN_URL_PRODUCTION,
     ],
     backchannel_logout_uri: "https://drive.tezzeract.com/auth/backchannel-logout",
     backchannel_logout_session_required: true,

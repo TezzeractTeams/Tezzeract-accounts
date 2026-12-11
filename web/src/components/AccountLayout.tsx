@@ -1,4 +1,4 @@
-import { cn, Skeleton } from "@tezzeract/ui";
+import { cn } from "@tezzeract/ui";
 import {
   Building2,
   House,
@@ -22,8 +22,10 @@ import { Avatar } from "./account/ui";
  * content area.
  *
  * Loads the account once and hands it to the page through the outlet context.
- * Without a session it starts the dashboard's own sign-in, which comes back to
- * the same path through /account/callback.
+ * The shell stays unmounted until that check finishes, so a signed-out visit
+ * never paints the dashboard on its way to sign-in. Without a session it
+ * starts the dashboard's own sign-in, which comes back to the same path
+ * through /account/callback.
  */
 
 /** Product grid. Production: https://accounts.tezzeract.com/home */
@@ -160,6 +162,18 @@ export function AccountLayout(): JSX.Element {
     };
   }, [api, signedIn]);
 
+  // Child routes (including the / → /home redirect) render through the outlet.
+  // Holding them back keeps a signed-out / from flashing the dashboard or
+  // rewriting the URL before sign-in starts.
+  if (!account) {
+    if (!failed) return <div className="min-h-dvh bg-white" aria-busy="true" />;
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-white px-6">
+        <Alert variant="error">We couldn't load your account. Please refresh the page.</Alert>
+      </div>
+    );
+  }
+
   return (
     <div className="tz-account flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
       <aside className="hidden w-[236px] shrink-0 flex-col border-r border-[var(--tz-gray-line)] bg-white px-3.5 py-5 md:flex">
@@ -181,21 +195,13 @@ export function AccountLayout(): JSX.Element {
         </div>
 
         <div className="mt-2.5 flex items-center gap-2.5 border-t border-[var(--tz-gray-line)] pb-1 pt-3.5">
-          {account ? (
-            <>
-              <Avatar name={account.user.name} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[12.5px] font-bold text-[var(--tz-text)]">
-                  {account.user.name}
-                </div>
-                <div className="truncate text-[11.5px] text-[var(--tz-gray)]">
-                  {account.user.email}
-                </div>
-              </div>
-            </>
-          ) : (
-            <Skeleton className="h-8 w-full" />
-          )}
+          <Avatar name={account.user.name} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-[12.5px] font-bold text-[var(--tz-text)]">
+              {account.user.name}
+            </div>
+            <div className="truncate text-[11.5px] text-[var(--tz-gray)]">{account.user.email}</div>
+          </div>
         </div>
       </aside>
 
@@ -217,18 +223,9 @@ export function AccountLayout(): JSX.Element {
 
       <main className="min-w-0 flex-1 overflow-y-auto bg-white">
         <div className="mx-auto max-w-4xl px-5 py-7 md:px-8">
-          {failed ? (
-            <Alert variant="error">We couldn't load your account. Please refresh the page.</Alert>
-          ) : account ? (
-            <div key={location.pathname} className="tz-enter">
-              <Outlet context={{ account, reload } satisfies AccountContext} />
-            </div>
-          ) : (
-            <div className="space-y-4" aria-busy="true">
-              <Skeleton className="h-8 w-64" />
-              <Skeleton className="h-32 w-full" />
-            </div>
-          )}
+          <div key={location.pathname} className="tz-enter">
+            <Outlet context={{ account, reload } satisfies AccountContext} />
+          </div>
         </div>
       </main>
     </div>
