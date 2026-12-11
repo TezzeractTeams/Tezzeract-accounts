@@ -82,10 +82,11 @@ describe("login screen", () => {
     expect(screen.getByText(/sign in once, use it everywhere/i)).toBeInTheDocument();
   });
 
-  it("keeps the compact card when another product is signing in", async () => {
-    renderAt("/login?client_id=drive", stubApi());
-    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.queryByTestId("accounts-login")).not.toBeInTheDocument();
+  it("uses the same two-column login when Drive is signing in", async () => {
+    renderAt("/login?client_id=drive&interaction=abc", stubApi());
+    expect(await screen.findByTestId("accounts-login")).toBeInTheDocument();
+    expect(screen.getByText(/sign in once, use it everywhere/i)).toBeInTheDocument();
+    expect(screen.queryByText(/secured by/i)).not.toBeInTheDocument();
   });
 
   it("shows the server's generic message and nothing more specific", async () => {

@@ -8,7 +8,6 @@ import { useApi } from "../api/context";
 import { HOME_PATH } from "../components/AccountLayout";
 import { AccountsLoginLayout } from "../components/AccountsLoginLayout";
 import { Alert } from "../components/Alert";
-import { AuthLayout } from "../components/AuthLayout";
 import { PasswordInput } from "../components/PasswordInput";
 import { PreservedLink } from "../components/PreservedLink";
 import { AuthDivider, GoogleSignInButton } from "../components/GoogleSignInButton";
@@ -85,9 +84,7 @@ export function Login(): JSX.Element {
   const api = useApi();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { linkTo, interaction: interactionParam, clientId } = usePreservedParams();
-  // The accounts site itself. Another product's sign-in keeps the compact card.
-  const accountsSite = clientId === undefined || clientId === "accounts";
+  const { linkTo, interaction: interactionParam } = usePreservedParams();
   const submitError = useSubmitError();
   const { config, loading: configLoading } = useClientConfig();
   const [interactionActive, setInteractionActive] = useState<boolean | null>(null);
@@ -220,8 +217,6 @@ export function Login(): JSX.Element {
   const waitingForAccountsSignIn =
     interactionActive === false && !config.devRedirectUri && !accountsSignInFailed;
 
-  const Frame = accountsSite ? AccountsLoginLayout : AuthLayout;
-
   if (
     autoContinuing ||
     bootstrappingDev ||
@@ -230,14 +225,14 @@ export function Login(): JSX.Element {
     waitingForAccountsSignIn
   ) {
     return (
-      <Frame title="Sign in" description="Preparing your sign-in session…">
+      <AccountsLoginLayout title="Sign in" description="Preparing your sign-in session…">
         <p className="text-sm text-muted-foreground">One moment…</p>
-      </Frame>
+      </AccountsLoginLayout>
     );
   }
 
   return (
-    <Frame
+    <AccountsLoginLayout
       title="Sign in"
       description="Use your Tezzeract account to continue."
       footer={
@@ -303,6 +298,6 @@ export function Login(): JSX.Element {
           </SubmitButton>
         </form>
       </div>
-    </Frame>
+    </AccountsLoginLayout>
   );
 }

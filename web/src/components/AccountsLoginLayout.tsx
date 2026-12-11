@@ -6,8 +6,8 @@ import { useClientConfig } from "../theme/ClientConfigProvider";
  *
  * Two columns inside a small page inset: a Tezzeract gradient on the left,
  * the form on the right with about 40px of padding and no nested card.
- * Product sign-in (Drive, Talk, and the rest) stays on AuthLayout so each
- * client keeps its own theme.
+ * Every product signs in here. Drive, Talk, and the rest keep their
+ * client_id on the URL; the screen does not change.
  */
 export function AccountsLoginLayout({
   title,
