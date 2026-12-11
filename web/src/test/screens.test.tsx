@@ -58,6 +58,7 @@ describe("logout screen", () => {
 
     renderAt("/logout", stubApi());
 
+    expect(screen.queryByText(/signing you out/i)).not.toBeInTheDocument();
     await waitFor(() => {
       expect(assign).toHaveBeenCalledWith(
         "/end_session?client_id=accounts&post_logout_redirect_uri=https%3A%2F%2Faccounts.tezzeract.com%2Flogin&state=accounts",
@@ -80,6 +81,10 @@ describe("login screen", () => {
     expect(await screen.findByTestId("accounts-login")).toBeInTheDocument();
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByText(/sign in once, use it everywhere/i)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Tezzeract" })).toHaveAttribute(
+      "src",
+      "/brand/Tezzeract%20-%20Text%20Logo%20(White).png",
+    );
   });
 
   it("uses the same two-column login when Drive is signing in", async () => {

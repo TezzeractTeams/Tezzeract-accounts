@@ -181,10 +181,11 @@ export function buildConfiguration(): Configuration {
          * The provider's default page auto-submits with an inline script,
          * which the strict CSP (`default-src 'self'`, no unsafe-inline)
          * blocks. Rather than weaken the CSP with a nonce for one page, this
-         * auto-submits via /logout-confirm.js (same-origin, CSP-safe). A real
-         * submit button remains for noscript and as a fallback. Accounts and
-         * every other product start logout here, so one confirm destroys the
-         * session and backchannel-notifies the rest.
+         * auto-submits via /logout-confirm.js (same-origin, CSP-safe). The page
+         * stays blank so logout goes straight to the login screen. A submit
+         * button stays in the form for noscript. Accounts and every other
+         * product start logout here, so one confirm destroys the session and
+         * backchannel-notifies the rest.
          */
         logoutSource(ctx, form) {
           /**
@@ -208,15 +209,10 @@ export function buildConfiguration(): Configuration {
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Signing you out</title>
+<title>Sign in · Tezzeract</title>
 <link rel="stylesheet" href="/logout-confirm.css">
 <script src="/logout-confirm.js" defer></script></head>
-<body><main><div class="card"><h1>Signing you out…</h1>
-<p class="lead">Ending your Tezzeract session on this device.</p>
-<div class="status" aria-live="polite"><span class="spinner" aria-hidden="true"></span>
-<span>Please wait a moment.</span></div>
-<div class="actions">${formWithExtras}</div>
-</div></main></body></html>`;
+<body>${formWithExtras}</body></html>`;
         },
       },
       resourceIndicators: {

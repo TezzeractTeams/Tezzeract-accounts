@@ -21,22 +21,7 @@ body {
 }
 
 body {
-  font-family:
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    Helvetica,
-    Arial,
-    sans-serif;
-  background-color: var(--tz-bg);
-  color: var(--tz-fg);
-  -webkit-font-smoothing: antialiased;
-  background-image: radial-gradient(
-    80% 60% at 50% 0%,
-    color-mix(in srgb, var(--tz-accent) 12%, transparent) 0%,
-    transparent 70%
-  );
+  background-color: #fff;
 }
 
 main {

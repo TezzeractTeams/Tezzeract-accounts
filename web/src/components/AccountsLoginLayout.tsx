@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useClientConfig } from "../theme/ClientConfigProvider";
 
 /**
  * Signed-out accounts sign-in.
@@ -20,8 +19,6 @@ export function AccountsLoginLayout({
   children: ReactNode;
   footer?: ReactNode;
 }): JSX.Element {
-  const { config } = useClientConfig();
-
   return (
     <div className="tz-account flex min-h-dvh overflow-x-hidden p-3 sm:p-4">
       <div
@@ -37,12 +34,11 @@ export function AccountsLoginLayout({
                 "radial-gradient(90% 70% at 12% 8%, #20C8F9 0%, transparent 55%), radial-gradient(80% 70% at 90% 100%, #00378A 0%, transparent 52%), linear-gradient(165deg, #009BE9 0%, #00378A 100%)",
             }}
           />
-          <div className="relative flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-white">
-              <img src={config.logoUrl} alt="" className="h-6 w-6 object-contain" />
-            </span>
-            <span className="text-sm font-medium tracking-tight text-white/90">Tezzeract</span>
-          </div>
+          <img
+            src="/brand/Tezzeract%20-%20Text%20Logo%20(White).png"
+            alt="Tezzeract"
+            className="relative h-7 w-auto max-w-[12rem] object-contain object-left sm:h-8"
+          />
           <div className="relative mt-8 md:mt-0">
             <p className="text-sm text-white/80">One account</p>
             <p className="mt-2 max-w-sm text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
