@@ -219,12 +219,16 @@ export function devRedirectUri(): string | undefined {
 }
 
 /**
- * Secure cookies when deployed, or whenever AUTH_ISSUER is https (ngrok, tunnels).
- * Non-secure cookies on an https origin are dropped by current browsers.
+ * Secure cookies in production only.
+ *
+ * Development often browses http://localhost while AUTH_ISSUER is an https
+ * tunnel. Forcing Secure there makes the cookie library throw ("Cannot send
+ * secure cookie over unencrypted connection") and /authorize bounces to the
+ * error page before the login screen can render. Browsers still accept a
+ * non-Secure cookie on an https tunnel during development.
  */
 export function cookieSecure(): boolean {
-  if (env().NODE_ENV === "test") return false;
-  return env().NODE_ENV === "production" || env().AUTH_ISSUER.startsWith("https://");
+  return env().NODE_ENV === "production";
 }
 
 /** Test seam: drop the memoised env so a test can re-parse a fresh one. */

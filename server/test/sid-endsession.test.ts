@@ -157,4 +157,40 @@ describe("RP-initiated /end_session", () => {
     expect(refreshed.status).toBe(400);
     expect(refreshed.body.error).toBe("invalid_grant");
   });
+
+  it("still ends the session when id_token_hint was issued by another issuer", async () => {
+    const { agent, tokens } = await signIn();
+    const header = Buffer.from(JSON.stringify({ alg: "none" })).toString("base64url");
+    const payload = Buffer.from(
+      JSON.stringify({ iss: "https://auth.tezzeract.com", aud: "app", sub: "x" }),
+    ).toString("base64url");
+
+    const page = await agent
+      .get("/end_session")
+      .query({
+        id_token_hint: `${header}.${payload}.sig`,
+        client_id: "app",
+        post_logout_redirect_uri: "https://accounts.tezzeract.com/signed-out",
+        state: "app",
+      })
+      .expect(200);
+
+    const xsrf = /name="xsrf" value="([^"]+)"/.exec(page.text)?.[1];
+    expect(xsrf, "a foreign hint must not block the logout form").toBeTruthy();
+
+    const confirm = await agent
+      .post("/end_session/confirm")
+      .type("form")
+      .send({ xsrf, logout: "yes" });
+    expect([302, 303]).toContain(confirm.status);
+
+    const refreshed = await agent.post("/token").type("form").send({
+      grant_type: "refresh_token",
+      refresh_token: tokens.refresh_token as string,
+      client_id: "app",
+    });
+
+    expect(refreshed.status).toBe(400);
+    expect(refreshed.body.error).toBe("invalid_grant");
+  });
 });

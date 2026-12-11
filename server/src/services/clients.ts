@@ -70,6 +70,12 @@ function build(): Map<string, ClientRecord> {
     if (client.client_id === ACCOUNTS_CLIENT_ID) {
       const callback = accountsCallbackUri();
       if (!redirect_uris.includes(callback)) redirect_uris = [...redirect_uris, callback];
+      // Same origin as the callback: local development and production each
+      // land on their own /signed-out after RP-initiated logout.
+      const signedOut = `${env().AUTH_ISSUER}/signed-out`;
+      if (!post_logout_redirect_uris.includes(signedOut)) {
+        post_logout_redirect_uris = [...post_logout_redirect_uris, signedOut];
+      }
     }
 
     let backchannel_logout_uri = client.backchannel_logout_uri;

@@ -47,11 +47,45 @@ function renderAt(path: string, api: AuthApi) {
   );
 }
 
+describe("logout screen", () => {
+  it("sends accounts sign-out through end_session", async () => {
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...original, origin: "https://accounts.tezzeract.com", assign },
+    });
+
+    renderAt("/logout", stubApi());
+
+    await waitFor(() => {
+      expect(assign).toHaveBeenCalledWith(
+        "/end_session?client_id=accounts&post_logout_redirect_uri=https%3A%2F%2Faccounts.tezzeract.com%2Fsigned-out&state=accounts",
+      );
+    });
+
+    Object.defineProperty(window, "location", { configurable: true, value: original });
+  });
+});
+
 describe("login screen", () => {
   it("labels its fields so they are reachable by name", async () => {
     renderAt("/login", stubApi());
     expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+  });
+
+  it("uses the two-column layout for accounts sign-in", async () => {
+    renderAt("/login", stubApi());
+    expect(await screen.findByTestId("accounts-login")).toBeInTheDocument();
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.getByText(/sign in once, use it everywhere/i)).toBeInTheDocument();
+  });
+
+  it("keeps the compact card when another product is signing in", async () => {
+    renderAt("/login?client_id=drive", stubApi());
+    expect(await screen.findByLabelText(/email/i)).toBeInTheDocument();
+    expect(screen.queryByTestId("accounts-login")).not.toBeInTheDocument();
   });
 
   it("shows the server's generic message and nothing more specific", async () => {

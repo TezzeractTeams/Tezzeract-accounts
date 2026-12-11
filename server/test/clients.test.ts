@@ -39,6 +39,13 @@ describe("client registry", () => {
     ]);
   });
 
+  it("registers the accounts signed-out URL for the current issuer", () => {
+    applyTestEnv({ AUTH_ISSUER: "http://localhost:3000" });
+    expect(isAllowedPostLogoutRedirectUri("accounts", "http://localhost:3000/signed-out")).toBe(
+      true,
+    );
+  });
+
   it("derives postSignOutReturnUrl from the product home, not /signed-out", () => {
     expect(getClientConfig("drive").postSignOutReturnUrl).toBe("https://drive.tezzeract.com/");
     expect(isAllowedPostLogoutRedirectUri("drive", "https://accounts.tezzeract.com/signed-out")).toBe(

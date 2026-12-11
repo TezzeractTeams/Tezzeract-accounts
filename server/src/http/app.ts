@@ -6,6 +6,7 @@ import express, { type Express } from "express";
 import { pinoHttp } from "pino-http";
 import type Provider from "oidc-provider";
 import { env } from "../config/env.js";
+import { stripForeignLogoutHint } from "../oidc/staleLogoutHint.js";
 import { getProvider } from "../oidc/provider.js";
 import { logger, safeUrl } from "../util/logger.js";
 import { errorHandler, notFoundHandler } from "./errors.js";
@@ -125,6 +126,10 @@ export function createApp(options: AppOptions = {}): Express {
     if (!owned) {
       next();
       return;
+    }
+    // A hint issued by the previous auth host must not abort logout.
+    if (req.path === "/end_session") {
+      stripForeignLogoutHint(req, env().AUTH_ISSUER);
     }
     // Express ignores a returned promise, so a rejection is routed to next()
     // explicitly rather than being lost.

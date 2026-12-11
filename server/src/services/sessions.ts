@@ -233,6 +233,46 @@ export async function readCurrentSession(
   }
 }
 
+type LogoutSession = {
+  accountId?: string | undefined;
+  authorizations?: Record<string, unknown> | undefined;
+  sidFor(clientId: string): string | undefined;
+};
+
+type BackchannelClient = {
+  backchannelLogoutUri?: string | undefined;
+  backchannelLogout(sub: string, sid?: string): Promise<void>;
+};
+
+/**
+ * Tell every product this session signed in to drop it.
+ *
+ * RP-initiated /end_session does this inside oidc-provider. API logout and
+ * "sign out other devices" destroy the session themselves, so they have to
+ * send the same logout tokens or Drive keeps the access token.
+ */
+export async function notifyRelyingParties(
+  provider: Provider,
+  session: LogoutSession,
+): Promise<void> {
+  const accountId = session.accountId;
+  if (!accountId) return;
+
+  const clientIds = Object.keys(session.authorizations ?? {});
+  await Promise.all(
+    clientIds.map(async (clientId) => {
+      try {
+        const client = (await provider.Client.find(clientId)) as BackchannelClient | undefined;
+        if (!client?.backchannelLogoutUri) return;
+        const sid = session.sidFor(clientId);
+        await client.backchannelLogout(accountId, sid);
+      } catch (error) {
+        logger.error({ err: error, clientId }, "backchannel logout failed");
+      }
+    }),
+  );
+}
+
 /**
  * End a session from elsewhere — "sign out of this device". Revokes the tokens
  * issued through it exactly as RP-initiated logout does (oidc/logoutRevocation.ts);
@@ -241,6 +281,8 @@ export async function readCurrentSession(
 export async function revokeSession(provider: Provider, uid: string): Promise<void> {
   const session = await provider.Session.findByUid(uid);
   if (!session) return;
+
+  await notifyRelyingParties(provider, session);
 
   const grantIds = Object.values(session.authorizations ?? {})
     .map((authorization) => authorization.grantId)
@@ -323,6 +365,7 @@ export async function destroySession(
   try {
     const session = await provider.Session.get(ctx);
     accountId = session.accountId;
+    await notifyRelyingParties(provider, session);
     if (session.grantIdFor) {
       // Revoke the grant for each client this session authorised.
       for (const clientId of Object.keys(session.authorizations ?? {})) {
